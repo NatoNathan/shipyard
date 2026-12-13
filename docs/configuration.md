@@ -120,7 +120,7 @@ packages:
 
 | Value | Version File | Description |
 |-------|--------------|-------------|
-| `go` | `VERSION` file | Go modules (or tag-only) |
+| `go` | `version.go` or a `// version:` comment in `go.mod` | Go modules (or tag-only) |
 | `npm` | `package.json` | Node.js packages |
 | `python` | `__init__.py` or `setup.py` | Python packages |
 | `helm` | `Chart.yaml` | Helm charts |
