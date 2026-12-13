@@ -67,7 +67,10 @@ func (m *Shipyard) Release(
 
 	// Stage 2: Package
 	fmt.Printf("\n📦 Stage 2: Creating distribution packages...\n")
-	packageArtifacts := m.Package(ctx, buildArtifacts, version)
+	packageArtifacts, err := m.Package(ctx, buildArtifacts, version)
+	if err != nil {
+		return fmt.Errorf("packaging failed: %w", err)
+	}
 
 	// Stage 3: Publish (all in parallel)
 	fmt.Printf("\n🚀 Stage 3: Publishing to distribution channels...\n")

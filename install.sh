@@ -155,7 +155,7 @@ verify_checksum() {
   print_info "Verifying checksum..."
 
   # Extract expected checksum for our file
-  local expected_sum=$(grep "$filename" "$checksums_file" | awk '{print $1}')
+  local expected_sum=$(awk -v f="$filename" '$2 == f { print $1; exit }' "$checksums_file")
 
   if [ -z "$expected_sum" ]; then
     print_error "Could not find checksum for $filename"
