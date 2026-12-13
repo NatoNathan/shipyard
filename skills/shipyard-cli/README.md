@@ -51,17 +51,15 @@ The skill then appears as `shipyard:shipyard-cli`. Its description costs about 1
 session; the full SKILL.md (about 4k tokens) loads only when the skill is used, and the
 `references/` files only when Claude reads them.
 
-### Other agents (skills CLI)
+### Other agents
+
+Codex, GitHub Copilot, Kiro, OpenCode, Cursor, Gemini CLI and others read the same `SKILL.md`
+format. The repository README has per-agent install steps and folders:
+[Use Shipyard with AI coding agents](../../README.md#use-shipyard-with-ai-coding-agents).
+The quickest route is:
 
 ```bash
-# Install to Claude Code
-npx skills add NatoNathan/shipyard --agent claude-code
-
-# Install to multiple agents
-npx skills add NatoNathan/shipyard --agent claude-code --agent cursor
-
-# Install globally
-npx skills add NatoNathan/shipyard --global
+npx skills add NatoNathan/shipyard --skill shipyard-cli -a <agent>
 ```
 
 ## Maintaining

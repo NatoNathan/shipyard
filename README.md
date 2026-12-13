@@ -234,6 +234,76 @@ docker pull ghcr.io/natonathan/shipyard:latest
 
 That's it! Your version files, ship's logs (changelogs), and harbor markers (git tags) are all updated automatically.
 
+## Use Shipyard with AI Coding Agents
+
+This repo ships an [Agent Skill](skills/shipyard-cli/) (`shipyard-cli`) that teaches coding agents
+how to write consignments, bump versions, cut pre-releases and configure `shipyard.yaml`. It uses the
+open `SKILL.md` format, so the same folder works in every agent below. The agent loads only the
+skill's short description up front, and reads the full instructions when a task needs them.
+
+### Claude Code
+
+Install it as a plugin, which also keeps it updated:
+
+```text
+/plugin install shipyard --marketplace NatoNathan/shipyard
+```
+
+On Claude Code older than 2.1.275, run `/plugin marketplace add NatoNathan/shipyard` and then
+`/plugin install shipyard@shipyard`.
+
+### Any agent, with the skills CLI
+
+[`npx skills`](https://github.com/vercel-labs/skills) copies the skill into the folder each agent
+reads. Run it in your project, or add `-g` to install it for your user account:
+
+```bash
+npx skills add NatoNathan/shipyard --skill shipyard-cli -a <agent>
+```
+
+| Agent | `-a` value | Project folder | User folder (`-g`) |
+|-------|------------|----------------|--------------------|
+| Claude Code | `claude-code` | `.claude/skills/` | `~/.claude/skills/` |
+| OpenAI Codex | `codex` | `.agents/skills/` | `~/.agents/skills/` |
+| GitHub Copilot (VS Code agent mode, Copilot CLI, cloud agent) | `github-copilot` | `.agents/skills/` | `~/.copilot/skills/` |
+| Kiro (IDE and CLI) | `kiro-cli` | `.kiro/skills/` | `~/.kiro/skills/` |
+| OpenCode | `opencode` | `.agents/skills/` | `~/.config/opencode/skills/` |
+| Cursor | `cursor` | `.agents/skills/` | `~/.cursor/skills/` |
+| Gemini CLI | `gemini-cli` | `.agents/skills/` | `~/.gemini/skills/` |
+
+Pass `-a` more than once to install for several agents. Codex, Copilot, OpenCode, Cursor and Gemini
+CLI all read `.agents/skills/`, so a single project install covers all of them.
+
+### Native installers
+
+Some agents can install skills themselves:
+
+- **GitHub Copilot**, with GitHub CLI 2.90 or later (`gh skill` is in public preview):
+  `gh skill install NatoNathan/shipyard shipyard-cli`
+- **Gemini CLI**: `gemini skills install https://github.com/NatoNathan/shipyard --path skills/shipyard-cli`.
+  It installs for your user by default; add `--scope workspace` to install for the current project only.
+- **Codex**: ask its built-in `$skill-installer` to install `skills/shipyard-cli` from
+  `NatoNathan/shipyard`, then restart Codex.
+
+### By hand
+
+Copy [`skills/shipyard-cli/`](skills/shipyard-cli/) into the agent's skills folder from the table
+above, keeping the folder name `shipyard-cli`. For example:
+
+```bash
+git clone --depth 1 https://github.com/NatoNathan/shipyard /tmp/shipyard
+mkdir -p .agents/skills && cp -r /tmp/shipyard/skills/shipyard-cli .agents/skills/
+```
+
+Notes:
+- **Kiro**: the default agent loads `.kiro/skills/` automatically. A custom agent only loads skills
+  you list in its `resources`, for example `"skill://.kiro/skills/*/SKILL.md"` in `.kiro/agents/<agent>.json`.
+- **Agents without skill support**: point them at the skill from their instructions file instead,
+  for example a line in `AGENTS.md` or the tool's custom instructions saying "For Shipyard
+  (versioning and releases), follow `.agents/skills/shipyard-cli/SKILL.md`".
+- Skills are copied, not linked, so re-run the install to pick up updates. The Claude Code plugin
+  updates itself.
+
 ## Documentation
 
 **Getting Started**:
