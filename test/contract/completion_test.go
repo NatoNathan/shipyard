@@ -121,6 +121,10 @@ func TestDocumentationLocalLinks(t *testing.T) {
 			if walkErr != nil {
 				return walkErr
 			}
+			// The docs site's dependencies and build output live under docs/.
+			if entry.IsDir() && (entry.Name() == "node_modules" || entry.Name() == ".vitepress") {
+				return filepath.SkipDir
+			}
 			if entry.IsDir() || filepath.Ext(path) != ".md" {
 				return nil
 			}
