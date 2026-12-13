@@ -12,6 +12,7 @@ import (
 
 	"github.com/BurntSushi/toml"
 	"github.com/NatoNathan/shipyard/internal/config"
+	"github.com/NatoNathan/shipyard/internal/ecosystem"
 )
 
 // DetectPackages scans a directory tree and detects packages based on ecosystem markers
@@ -91,7 +92,84 @@ func DetectPackages(rootPath string) ([]config.Package, error) {
 		return nil, fmt.Errorf("failed to walk directory tree: %w", err)
 	}
 
-	return packages, nil
+	// Second pass: Terraform/OpenTofu modules and container images, only in
+	// directories that aren't already another ecosystem's package (most Go and
+	// npm services have a Dockerfile too). Done separately because the walk
+	// visits "Dockerfile" before lowercase markers like go.mod.
+	extra, err := detectTagOnlyPackages(rootPath, seen, packages)
+	if err != nil {
+		return nil, fmt.Errorf("failed to walk directory tree: %w", err)
+	}
+
+	return append(packages, extra...), nil
+}
+
+// detectTagOnlyPackages finds terraform modules and docker images in
+// directories not already claimed by another package.
+func detectTagOnlyPackages(rootPath string, seen map[string]bool, existing []config.Package) ([]config.Package, error) {
+	names := make(map[string]bool)
+	for _, p := range existing {
+		names[p.Name] = true
+	}
+	uniqueName := func(base, suffix string) string {
+		if !names[base] {
+			names[base] = true
+			return base
+		}
+		name := base + "-" + suffix
+		names[name] = true
+		return name
+	}
+
+	cleanRootPath := filepath.Clean(rootPath)
+	var packages []config.Package
+	err := filepath.Walk(rootPath, func(path string, info os.FileInfo, err error) error {
+		if err != nil {
+			return err
+		}
+		if !info.IsDir() {
+			return nil
+		}
+		if filepath.Clean(path) != cleanRootPath && strings.HasPrefix(info.Name(), ".") {
+			return filepath.SkipDir
+		}
+		switch info.Name() {
+		case "node_modules", "vendor", "__pycache__", "dist", "build", "target":
+			return filepath.SkipDir
+		}
+		if seen[path] {
+			return nil
+		}
+
+		base := info.Name()
+		if filepath.Clean(path) == cleanRootPath {
+			if abs, err := filepath.Abs(path); err == nil {
+				base = filepath.Base(abs)
+			}
+		}
+
+		if isModule, tofu := ecosystem.DetectTerraformModule(path); isModule {
+			eco := config.EcosystemTerraform
+			if tofu {
+				eco = config.EcosystemOpenTofu
+			}
+			packages = append(packages, config.Package{
+				Name:      uniqueName(base, "module"),
+				Path:      NormalizePackagePath(rootPath, path),
+				Ecosystem: eco,
+			})
+			return nil
+		}
+		if ecosystem.DetectDockerImage(path) {
+			packages = append(packages, config.Package{
+				Name:      uniqueName(base, "image"),
+				Path:      NormalizePackagePath(rootPath, path),
+				Ecosystem: config.EcosystemDocker,
+			})
+		}
+		return nil
+	})
+	return packages, err
 }
 
 // detectGoPackage detects a Go package from go.mod

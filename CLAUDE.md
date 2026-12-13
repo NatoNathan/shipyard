@@ -140,7 +140,13 @@ internal/
   │   ├── python.go        # Python (pyproject.toml, etc.)
   │   ├── helm.go          # Helm (Chart.yaml)
   │   ├── cargo.go         # Rust (Cargo.toml)
-  │   └── deno.go          # Deno (deno.json)
+  │   ├── deno.go          # Deno (deno.json)
+  │   ├── docker.go        # Docker (Dockerfile ARG/label, image tags)
+  │   ├── terraform.go     # Terraform/OpenTofu modules (tag-only)
+  │   ├── custom.go        # Custom regex version files
+  │   ├── versionfile.go   # Regex version file read/write
+  │   ├── wrappers.go      # TagOnly and WithExtraFiles handler wrappers
+  │   └── tagsource.go     # Tag pattern matching
   ├── changelog/           # Changelog generation
   ├── template/            # Template engine
   ├── git/                 # Git operations (tags, commits, detection)
@@ -166,6 +172,11 @@ test/integration/          # Integration tests
 - Helm: Updates `version` and `appVersion` in `Chart.yaml`
 - Cargo: Updates `version` in `[package]` section of `Cargo.toml`
 - Deno: Updates `version` in `deno.json` or `deno.jsonc`
+- Docker: Updates `ARG <versionArg>=` and the OCI version label in the Dockerfile, else tag-only
+- Terraform/OpenTofu: Tag-only; the version is the highest matching git tag
+- Custom: Regex-located version files (`custom.files`), else tag-only
+- Any ecosystem: `extraFiles` (write-only regex locations) and `versionFiles: [tag-only]`,
+  which reads the version from git tags via the package's tag template (`internal/commands/tag_source.go`)
 
 **Graph Algorithm**: Uses Tarjan's algorithm to detect strongly connected components (cycles). Cycles are handled by grouping packages in the same SCC and applying consistent version bumps.
 
@@ -215,7 +226,7 @@ Description of the change...
 
 ## Supported Ecosystems
 
-Go (1.21+), NPM, Python, Helm, Cargo (Rust), Deno
+Go (1.21+), NPM, Python, Helm, Cargo (Rust), Deno, Docker, Terraform/OpenTofu, Custom
 
 Each ecosystem has its own version file format and update logic in `internal/ecosystem/`.
 

@@ -69,5 +69,5 @@ See [Installation](./guide/installation.md) for direct downloads, Windows and ho
 
 ## Supported ecosystems
 
-Go, npm, Python, Helm, Cargo and Deno. See [Ecosystems](./reference/ecosystems.md) for which files Shipyard reads and writes for each.
+Go, npm, Python, Helm, Cargo, Deno, Docker images, Terraform/OpenTofu modules, and anything else through regex-based custom version files. See [Ecosystems](./reference/ecosystems.md) for which files Shipyard reads and writes for each.
 

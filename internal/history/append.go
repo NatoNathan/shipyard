@@ -19,7 +19,7 @@ func AppendToHistory(historyPath string, entries []Entry) error {
 	}
 
 	// Create file lock
-	fileLock := flock.New(historyPath + ".lock")
+	fileLock := flock.New(fileutil.LockPath(historyPath))
 
 	// Acquire exclusive lock
 	if err := fileLock.Lock(); err != nil {

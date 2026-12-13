@@ -31,7 +31,7 @@ func ReadState(path string) (*State, error) {
 	}
 
 	// Acquire shared (read) lock
-	fileLock := flock.New(path + ".lock")
+	fileLock := flock.New(fileutil.LockPath(path))
 	if err := fileLock.RLock(); err != nil {
 		return nil, fmt.Errorf("failed to acquire read lock: %w", err)
 	}
@@ -60,7 +60,7 @@ func ReadState(path string) (*State, error) {
 // WriteState writes the pre-release state to the given path with file locking.
 // Uses atomic write (write to temp file, then rename).
 func WriteState(path string, state *State) error {
-	fileLock := flock.New(path + ".lock")
+	fileLock := flock.New(fileutil.LockPath(path))
 	if err := fileLock.Lock(); err != nil {
 		return fmt.Errorf("failed to acquire lock: %w", err)
 	}

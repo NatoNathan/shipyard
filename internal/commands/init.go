@@ -166,8 +166,9 @@ func initializeDirectories(projectPath string) error {
 		return fmt.Errorf("failed to create consignments directory: %w", err)
 	}
 
-	// history.json and prerelease.yml are guarded by sibling .lock files that
-	// should never be committed.
+	// Locks now live in the user cache dir (fileutil.LockPath), but older
+	// shipyard versions and the no-cache-dir fallback write sibling .lock
+	// files, which should never be committed.
 	gitignorePath := filepath.Join(shipyardDir, ".gitignore")
 	if !fileutil.PathExists(gitignorePath) {
 		if err := fileutil.WriteFile(gitignorePath, []byte("*.lock\n"), 0644); err != nil {
@@ -235,7 +236,12 @@ func generateConfiguration(projectPath string, options InitOptions) (*config.Con
 
 	// Interactive mode (default) - prompt for repo type and packages
 	if !options.Yes {
-		return generateInteractiveConfig(cfg, detectedPackages, projectPath)
+		cfg, err = generateInteractiveConfig(cfg, detectedPackages, projectPath)
+		if err != nil {
+			return nil, err
+		}
+		applyTagOnlyTagDefaults(cfg)
+		return cfg, nil
 	}
 
 	// Non-interactive mode (--yes flag) - use auto-detection
@@ -253,7 +259,36 @@ func generateConfiguration(projectPath string, options InitOptions) (*config.Con
 		cfg.Packages = append(cfg.Packages, defaultPkg)
 	}
 
+	applyTagOnlyTagDefaults(cfg)
 	return cfg, nil
+}
+
+// applyTagOnlyTagDefaults gives terraform/opentofu modules in a multi-package
+// config a "<name>-v<version>" tag template, the prefix form HCP Terraform and
+// Terraform Enterprise expect for monorepo modules. Other packages get the
+// per-package default from applyMonorepoTagDefault.
+func applyTagOnlyTagDefaults(cfg *config.Config) {
+	if len(cfg.Packages) < 2 {
+		return
+	}
+	for i := range cfg.Packages {
+		pkg := &cfg.Packages[i]
+		if pkg.Templates != nil && pkg.Templates.TagName != nil {
+			continue
+		}
+		var inline string
+		switch {
+		case config.IsTerraform(pkg.Ecosystem):
+			// HCP Terraform / TFE monorepo modules use a "<prefix>-v1.2.3" tag prefix
+			inline = "{{ .Package }}-v{{ .Version }}"
+		default:
+			continue
+		}
+		if pkg.Templates == nil {
+			pkg.Templates = &config.TemplateConfig{}
+		}
+		pkg.Templates.TagName = &config.TemplateSource{Inline: inline}
+	}
 }
 
 // generateInteractiveConfig prompts user for all configuration options

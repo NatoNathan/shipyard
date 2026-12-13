@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	gogit "github.com/go-git/go-git/v5"
+	"github.com/go-git/go-git/v5/plumbing"
 )
 
 // CreateAnnotatedTag creates an annotated git tag at HEAD
@@ -192,4 +193,29 @@ func VerifyTagPushedToRemote(repoPath, remoteName, tagName string) (bool, error)
 	}
 
 	return false, nil
+}
+
+// ListTagNames returns the short names of all tags in the repository that
+// contains path. Parent directories are searched for the .git directory.
+func ListTagNames(path string) ([]string, error) {
+	repo, err := gogit.PlainOpenWithOptions(path, &gogit.PlainOpenOptions{DetectDotGit: true})
+	if err != nil {
+		return nil, fmt.Errorf("failed to open repository: %w", err)
+	}
+
+	iter, err := repo.Tags()
+	if err != nil {
+		return nil, fmt.Errorf("failed to list tags: %w", err)
+	}
+	defer iter.Close()
+
+	var names []string
+	err = iter.ForEach(func(ref *plumbing.Reference) error {
+		names = append(names, ref.Name().Short())
+		return nil
+	})
+	if err != nil {
+		return nil, fmt.Errorf("failed to list tags: %w", err)
+	}
+	return names, nil
 }

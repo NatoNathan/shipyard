@@ -95,6 +95,7 @@ git push origin HEAD --tags
 | `release-notes` | `notes`, `changelog` | Generate release notes |
 | `validate` | `check`, `lint` | Validate configuration |
 | `remove` | `rm`, `delete` | Remove pending consignment |
+| `tags` | - | Print image tags for a package's current version |
 | `version snapshot` | `snap` | Create timestamped snapshot version |
 | `version promote` | `advance` | Advance a pre-release stage |
 | `version prerelease` | `pre`, `rc` | Create or increment a pre-release |
@@ -257,6 +258,11 @@ Shipyard supports multiple package ecosystems:
 | Helm | `Chart.yaml` | `version: X.Y.Z`, `appVersion: "X.Y.Z"` |
 | Cargo | `Cargo.toml` | `version = "X.Y.Z"` |
 | Deno | `deno.json` | `"version": "X.Y.Z"` |
+| Docker | `Dockerfile` / `Containerfile` | `ARG VERSION=X.Y.Z`, OCI version label, or git tags |
+| Terraform / OpenTofu | none (git tags) | Tag-only by design |
+| Custom | any file, via regex | `(?P<version>...)` named group, or git tags |
+
+Any package can also list `extraFiles` (write-only regex locations) and use `versionFiles: [tag-only]` to read its version from git tags. See `docs/configuration.md`.
 
 Each ecosystem has its own version file format and update logic. Shipyard detects the ecosystem automatically based on files present in the package directory.
 
