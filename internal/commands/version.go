@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"slices"
 	"sort"
+	"strings"
 	"time"
 
 	"github.com/NatoNathan/shipyard/internal/fileutil"
@@ -169,6 +170,11 @@ func runVersionWithDir(projectPath string, opts *VersionCommandOptions) (err err
 	commitCreated := false
 	var createdTags []string
 	defer func() {
+		// A panic past this point must still undo the partial bump, otherwise
+		// version files and history are left modified with no commit.
+		if r := recover(); r != nil {
+			err = fmt.Errorf("internal error while applying versions: %v", r)
+		}
 		if err != nil {
 			if len(createdTags) > 0 {
 				if rollbackErr := git.DeleteTags(projectPath, createdTags); rollbackErr != nil {
@@ -273,6 +279,9 @@ func runVersionWithDir(projectPath string, opts *VersionCommandOptions) (err err
 		}
 		packageTags[pkg.Name] = changelog.PackageTag{Name: tagName, Message: tagMsg}
 	}
+	if err := ensureUniqueTagNames(packageTags); err != nil {
+		return err
+	}
 
 	// 8. Archive consignments to history with version context
 	historyPath := filepath.Join(projectPath, cfg.History.Path)
@@ -285,18 +294,25 @@ func runVersionWithDir(projectPath string, opts *VersionCommandOptions) (err err
 		}
 
 		pkgConsignments := filterConsignmentsForPackage(consignments, pkg.Name)
-		if len(pkgConsignments) == 0 {
-			continue
-		}
 
-		historyConsignments := make([]history.Consignment, len(pkgConsignments))
-		for i, c := range pkgConsignments {
-			historyConsignments[i] = history.Consignment{
+		historyConsignments := make([]history.Consignment, 0, len(pkgConsignments))
+		for _, c := range pkgConsignments {
+			historyConsignments = append(historyConsignments, history.Consignment{
 				ID:         c.ID,
 				Summary:    c.Summary,
 				ChangeType: string(c.ChangeType),
 				Metadata:   c.Metadata,
-			}
+			})
+		}
+
+		// A package bumped only through propagation or a cycle has no consignment
+		// of its own. It still gets a version file change and a tag, so it needs a
+		// history entry too, or changelog and release would miss this version.
+		if len(historyConsignments) == 0 {
+			historyConsignments = append(historyConsignments, history.Consignment{
+				Summary:    dependencyBumpSummary(pkg, versionBumps),
+				ChangeType: bump.ChangeType,
+			})
 		}
 
 		tagName := ""
@@ -528,6 +544,39 @@ func runVersionWithDir(projectPath string, opts *VersionCommandOptions) (err err
 	fmt.Println(ui.Table([]string{"Package", "Old Version", "New Version"}, summaryRows))
 
 	return nil
+}
+
+// ensureUniqueTagNames fails when two packages render the same tag name, which
+// happens in a monorepo whose tag template doesn't include the package name.
+func ensureUniqueTagNames(packageTags map[string]changelog.PackageTag) error {
+	owners := make(map[string][]string)
+	for pkgName, tag := range packageTags {
+		owners[tag.Name] = append(owners[tag.Name], pkgName)
+	}
+	for tagName, pkgs := range owners {
+		if len(pkgs) > 1 {
+			sort.Strings(pkgs)
+			return fmt.Errorf("packages %s would all be tagged %q; use a tag template that includes the package name, e.g. templates.tagName.inline: %q",
+				strings.Join(pkgs, ", "), tagName, monorepoTagTemplate)
+		}
+	}
+	return nil
+}
+
+// dependencyBumpSummary describes why a package without consignments of its own
+// was bumped, naming the bumped packages it depends on.
+func dependencyBumpSummary(pkg config.Package, versionBumps map[string]version.VersionBump) string {
+	var deps []string
+	for _, dep := range pkg.Dependencies {
+		if b, ok := versionBumps[dep.Package]; ok && dep.Package != pkg.Name {
+			deps = append(deps, fmt.Sprintf("%s %s", dep.Package, b.NewVersion))
+		}
+	}
+	if len(deps) == 0 {
+		return "Version bumped alongside related packages"
+	}
+	sort.Strings(deps)
+	return "Updated dependencies: " + strings.Join(deps, ", ")
 }
 
 // filterConsignmentsForPackage returns consignments that affect the given package

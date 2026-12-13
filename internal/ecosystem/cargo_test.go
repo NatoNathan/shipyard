@@ -205,3 +205,28 @@ func TestDetectCargoEcosystem(t *testing.T) {
 		assert.False(t, detected)
 	})
 }
+
+// Regression: the version regex used to match the tail of `rust-version` too,
+// overwriting the MSRV with the package version.
+func TestCargoEcosystem_UpdateVersion_LeavesRustVersionAlone(t *testing.T) {
+	dir := t.TempDir()
+	cargoPath := filepath.Join(dir, "Cargo.toml")
+	original := `[package]
+name = "demo"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.70.0"
+
+[dependencies]
+serde = { version = "1.0" }
+`
+	require.NoError(t, os.WriteFile(cargoPath, []byte(original), 0644))
+
+	require.NoError(t, NewCargoEcosystem(dir).UpdateVersion(semver.MustParse("2.0.0")))
+
+	content, err := os.ReadFile(cargoPath)
+	require.NoError(t, err)
+	assert.Contains(t, string(content), "\nversion = \"2.0.0\"\n")
+	assert.Contains(t, string(content), `rust-version = "1.70.0"`)
+	assert.Contains(t, string(content), `serde = { version = "1.0" }`)
+}

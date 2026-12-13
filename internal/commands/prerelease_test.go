@@ -202,3 +202,32 @@ func TestPrerelease_TargetVersionChanged(t *testing.T) {
 	assert.Equal(t, 1, pkgState.Counter)               // Counter reset due to target change
 	assert.Equal(t, "1.2.0", pkgState.TargetVersion)   // New target
 }
+
+// TestPrerelease_RepeatRunsKeepTarget runs the real flow end to end, with the
+// version file holding the pre-release written by the previous step. Before the
+// fix, every run bumped the target again (1.2.0-alpha.1 -> 1.3.0-alpha.1) and the
+// stable release landed on 1.4.0 instead of 1.2.0.
+func TestPrerelease_RepeatRunsKeepTarget(t *testing.T) {
+	dir := setupPrereleaseTestProject(t)
+	require.NoError(t, os.WriteFile(filepath.Join(dir, ".shipyard", "history.json"), []byte("[]"), 0644))
+	versionFile := filepath.Join(dir, "version.go")
+
+	readVersion := func() string {
+		t.Helper()
+		content, err := os.ReadFile(versionFile)
+		require.NoError(t, err)
+		return string(content)
+	}
+
+	require.NoError(t, runPrereleaseWithDir(dir, &PrereleaseCommandOptions{Quiet: true}))
+	assert.Contains(t, readVersion(), `"1.2.0-alpha.1"`)
+
+	require.NoError(t, runPrereleaseWithDir(dir, &PrereleaseCommandOptions{Quiet: true}))
+	assert.Contains(t, readVersion(), `"1.2.0-alpha.2"`)
+
+	require.NoError(t, runPromoteWithDir(dir, &PromoteCommandOptions{Quiet: true}))
+	assert.Contains(t, readVersion(), `"1.2.0-beta.1"`)
+
+	require.NoError(t, runVersionWithDir(dir, &VersionCommandOptions{}))
+	assert.Contains(t, readVersion(), `"1.2.0"`)
+}

@@ -91,12 +91,14 @@ func (c *CargoEcosystem) UpdateVersion(version semver.Version) error {
 
 	// Replace version within the [package] section only
 	packageSection := contentStr[packageIdx:packageEnd]
-	versionRe := regexp.MustCompile(`(version\s*=\s*")([^"]+)(")`)
-	newPackageSection := versionRe.ReplaceAllString(packageSection, fmt.Sprintf(`${1}%s${3}`, version.String()))
-
-	if newPackageSection == packageSection {
+	// Anchor to the start of a line so keys that merely end in "version"
+	// (rust-version) are left alone, and replace only the first match.
+	versionRe := regexp.MustCompile(`(?m)^(\s*version\s*=\s*")([^"]+)(")`)
+	loc := versionRe.FindStringSubmatchIndex(packageSection)
+	if loc == nil {
 		return fmt.Errorf("no version field found in [package] section of Cargo.toml")
 	}
+	newPackageSection := packageSection[:loc[4]] + version.String() + packageSection[loc[5]:]
 
 	newContent := contentStr[:packageIdx] + newPackageSection + contentStr[packageEnd:]
 
