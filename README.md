@@ -136,6 +136,21 @@ Move-Item -Path shipyard.exe -Destination "C:\Program Files\shipyard\shipyard.ex
 
 Choose the version from the [releases page](https://github.com/natonathan/shipyard/releases/latest).
 
+**Verifying a download**: release archives and Docker images include
+[GitHub build provenance attestations](https://docs.github.com/en/actions/security-guides/using-artifact-attestations-to-establish-provenance-for-builds)
+(releases published after this was introduced; older releases have none). They prove the file was built by this
+repository's release workflow from the tagged commit:
+
+```bash
+gh attestation verify shipyard_${SHIPYARD_VERSION}_linux_amd64.tar.gz \
+  --repo NatoNathan/shipyard \
+  --signer-workflow NatoNathan/shipyard/.github/workflows/release.yml
+
+gh attestation verify oci://ghcr.io/natonathan/shipyard:${SHIPYARD_VERSION} \
+  --repo NatoNathan/shipyard \
+  --signer-workflow NatoNathan/shipyard/.github/workflows/release.yml
+```
+
 ---
 
 ### Verify Installation
