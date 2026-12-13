@@ -108,6 +108,7 @@ export default defineConfig({
             { text: 'release', link: '/reference/release' },
             { text: 'release-notes', link: '/reference/release-notes' },
             { text: 'remove', link: '/reference/remove' },
+            { text: 'tags', link: '/reference/tags' },
             { text: 'validate', link: '/reference/validate' },
             { text: 'config show', link: '/reference/config-show' },
             { text: 'upgrade', link: '/reference/upgrade' },
