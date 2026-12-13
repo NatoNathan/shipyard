@@ -1,0 +1,114 @@
+/* Shipyard palette: harbour navy with a signal-orange accent.
+   Only VitePress CSS variables are overridden, so theme upgrades stay cheap. */
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
+
+:root {
+  --vp-font-family-base: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --vp-font-family-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  --sy-navy: #0c1726;
+  --sy-navy-2: #15233a;
+  --sy-orange: #ff7a2f;
+
+  /* Orange shades that pass 4.5:1 as text on white. */
+  --vp-c-brand-1: #b4500f;
+  --vp-c-brand-2: #c95a12;
+  --vp-c-brand-3: #e2621b;
+  --vp-c-brand-soft: rgba(226, 98, 27, 0.12);
+
+  --vp-button-brand-bg: var(--sy-orange);
+  --vp-button-brand-text: var(--sy-navy);
+  --vp-button-brand-hover-bg: #ff8f50;
+  --vp-button-brand-hover-text: var(--sy-navy);
+  --vp-button-brand-active-bg: #f26b1d;
+
+  --vp-home-hero-name-color: #ffffff;
+}
+
+.dark {
+  --vp-c-bg: #0c1726;
+  --vp-c-bg-alt: #091220;
+  --vp-c-bg-soft: #15233a;
+  --vp-c-bg-elv: #15233a;
+  --vp-c-divider: #1e2c3f;
+  --vp-c-gutter: #060e19;
+  --vp-c-brand-1: #ff9a5c;
+  --vp-c-brand-2: #ff8f50;
+  --vp-c-brand-3: #ff7a2f;
+  --vp-code-block-bg: #060e19;
+}
+
+h1, h2, h3, .VPHero .name, .VPHero .text, .VPNavBarTitle .title {
+  font-family: 'Space Grotesk', var(--vp-font-family-base);
+  letter-spacing: -0.01em;
+}
+
+/* Home: navy nav and hero band in both modes. */
+.VPNavBar.home,
+.VPNavBar.home .content-body,
+.VPNavBar.home .divider-line { background: var(--sy-navy) !important; }
+.VPNavBar.home .title,
+.VPNavBar.home .VPNavBarMenuLink,
+.VPNavBar.home .VPSocialLink { color: #c9d4e3; }
+.VPNavBar.home .VPNavBarMenuLink:hover,
+.VPNavBar.home .VPSocialLink:hover { color: #ffffff; }
+.VPNavBar.home .DocSearch-Button,
+.VPNavBar.home .VPNavBarSearchButton { background: var(--sy-navy-2); }
+
+.VPHome .VPHero {
+  background: var(--sy-navy);
+  padding-top: calc(var(--vp-nav-height) + 64px) !important;
+  padding-bottom: 88px !important;
+}
+.VPHome .VPHero .name { color: var(--sy-orange); font-size: 16px; line-height: 1.4; font-family: var(--vp-font-family-mono); letter-spacing: 0.04em; }
+.VPHome .VPHero .text { color: #ffffff; }
+.VPHome .VPHero .tagline { color: #b7c4d6; }
+.VPHome .VPHero .VPButton.alt {
+  color: #ffffff;
+  border-color: #344866;
+  background: transparent;
+}
+.VPHome .VPHero .VPButton.alt:hover { border-color: #8fa1b8; }
+.VPHome .VPHero .image-bg { display: none; }
+
+/* Terminal in the hero's image slot. */
+.sy-terminal {
+  width: 100%;
+  max-width: 520px;
+  background: #060e19;
+  border: 1px solid #1e2c3f;
+  border-radius: 12px;
+  overflow: hidden;
+  text-align: left;
+}
+.sy-terminal header {
+  height: 36px;
+  display: flex;
+  align-items: center;
+  padding: 0 14px;
+  border-bottom: 1px solid #1e2c3f;
+  font: 12px var(--vp-font-family-mono);
+  color: #7d90a8;
+}
+.sy-terminal pre {
+  margin: 0;
+  padding: 18px 20px;
+  font: 13px/1.75 var(--vp-font-family-mono);
+  color: #c9d4e3;
+  overflow-x: auto;
+}
+.sy-terminal .p { color: #7d90a8; }
+.sy-terminal .ok { color: #6fd3a6; }
+.sy-terminal .v { color: #ff9a5c; }
+.sy-terminal .w { color: #ffffff; }
+
+.VPHome .VPHero .text { font-size: 52px; line-height: 1.08; }
+@media (max-width: 639px) { .VPHome .VPHero .text { font-size: 36px; } }
+.VPHome .VPFeatures { padding-top: 48px; }
+/* The terminal is decoration; on narrow screens it crowds the headline. */
+@media (max-width: 959px) {
+  .VPHome .VPHero .image { display: none; }
+}
+@media (min-width: 960px) {
+  .VPHome .VPHero .image-container { width: auto; height: auto; }
+}
