@@ -244,7 +244,7 @@ dependencies:
 | Field | Description |
 |-------|-------------|
 | `package` | Name of the dependency package |
-| `strategy` | `linked` (same bump) or `fixed` (patch bump) |
+| `strategy` | `linked` (default: this package gets the same bump as the dependency, or the `bumpMapping` result) or `fixed` (no automatic bump; update this package yourself) |
 | `bumpMapping` | Custom mapping of dependency bumps to this package |
 
 ### `templates`

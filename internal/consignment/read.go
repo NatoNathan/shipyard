@@ -30,6 +30,10 @@ func ReadConsignment(path string) (*Consignment, error) {
 		return nil, fmt.Errorf("consignment file is empty: %s", path)
 	}
 
+	// Normalise Windows line endings so the frontmatter delimiters match and
+	// the summary doesn't carry stray carriage returns.
+	content = bytes.ReplaceAll(content, []byte("\r\n"), []byte("\n"))
+
 	// Parse markdown with frontmatter using goldmark
 	md := goldmark.New(
 		goldmark.WithExtensions(meta.Meta),
@@ -149,6 +153,25 @@ func ReadAllConsignmentsFiltered(consignmentDir string, packageFilter []string) 
 		fmt.Fprintf(os.Stderr, "Warning: skipping invalid consignment %s: %v\n", pe.File, pe.Err)
 	}
 
+	return consignments, nil
+}
+
+// ReadPendingConsignments reads consignments for a release, optionally filtered
+// by package. Unlike ReadAllConsignments it fails when any consignment file is
+// invalid: skipping it would silently leave that change out of the release.
+func ReadPendingConsignments(consignmentDir string, packageFilter []string) ([]*Consignment, error) {
+	consignments, parseErrors, err := readAllConsignmentsInternal(consignmentDir, packageFilter)
+	if err != nil {
+		return nil, err
+	}
+	if len(parseErrors) > 0 {
+		msgs := make([]string, 0, len(parseErrors))
+		for _, pe := range parseErrors {
+			msgs = append(msgs, fmt.Sprintf("%s: %v", pe.File, pe.Err))
+		}
+		return nil, fmt.Errorf("%d invalid consignment(s), fix or remove them before releasing:\n  %s",
+			len(parseErrors), strings.Join(msgs, "\n  "))
+	}
 	return consignments, nil
 }
 

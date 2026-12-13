@@ -2,6 +2,7 @@ package git
 
 import (
 	"fmt"
+	"sort"
 	"strings"
 	"time"
 
@@ -80,6 +81,45 @@ func CreateCommit(repoPath, message string) error {
 	}
 
 	return nil
+}
+
+// EnsureNothingStaged returns an error when the index already holds staged
+// changes. Shipyard commits the whole index, so anything staged beforehand
+// would be swept into the release commit.
+func EnsureNothingStaged(repoPath string) error {
+	repo, err := gogit.PlainOpen(repoPath)
+	if err != nil {
+		return fmt.Errorf("failed to open repository: %w", err)
+	}
+	worktree, err := repo.Worktree()
+	if err != nil {
+		return fmt.Errorf("failed to get worktree: %w", err)
+	}
+	status, err := worktree.Status()
+	if err != nil {
+		return fmt.Errorf("failed to get status: %w", err)
+	}
+	var staged []string
+	for path, fileStatus := range status {
+		if fileStatus.Staging != gogit.Unmodified && fileStatus.Staging != gogit.Untracked {
+			staged = append(staged, path)
+		}
+	}
+	if len(staged) == 0 {
+		return nil
+	}
+	sort.Strings(staged)
+	const maxListed = 5
+	listed := staged
+	if len(listed) > maxListed {
+		listed = listed[:maxListed]
+	}
+	more := ""
+	if len(staged) > maxListed {
+		more = fmt.Sprintf(" and %d more", len(staged)-maxListed)
+	}
+	return fmt.Errorf("the git index already has staged changes (%s%s); commit or unstage them first, or use --no-commit",
+		strings.Join(listed, ", "), more)
 }
 
 // HeadHash returns the current HEAD commit hash.

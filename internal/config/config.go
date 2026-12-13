@@ -238,6 +238,21 @@ type HelmOptions struct {
 	AppDependency string // Package name to use for appVersion
 }
 
+// option looks up a package option by key. Viper lowercases map keys when it
+// loads the config file, so an exact match is tried first and then a
+// case-insensitive one ("appDependency" arrives as "appdependency").
+func (p *Package) option(key string) interface{} {
+	if v, ok := p.Options[key]; ok {
+		return v
+	}
+	for k, v := range p.Options {
+		if strings.EqualFold(k, key) {
+			return v
+		}
+	}
+	return nil
+}
+
 // GetHelmOptions extracts Helm-specific options from package options
 func (p *Package) GetHelmOptions() *HelmOptions {
 	if p.Options == nil {
@@ -245,7 +260,7 @@ func (p *Package) GetHelmOptions() *HelmOptions {
 	}
 
 	opts := &HelmOptions{}
-	if appDep, ok := p.Options["appDependency"].(string); ok {
+	if appDep, ok := p.option("appDependency").(string); ok {
 		opts.AppDependency = appDep
 	}
 	return opts

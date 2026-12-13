@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.7.7] - 2026-12-13
+**Package**: shipyard
+
+### Bug Fixes
+- Fix Helm appDependency being ignored, CRLF consignments, release commits sweeping in pre-staged files, version --package wiping other packages' prerelease state, invalid consignments being silently skipped, and prerelease/snapshot tag collisions; init now ignores .lock files
+
 ## [0.7.6] - 2026-12-13
 **Package**: shipyard
 

@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sort"
+	"strings"
 
 	"github.com/NatoNathan/shipyard/internal/config"
 	"github.com/NatoNathan/shipyard/internal/ecosystem"
@@ -84,6 +86,42 @@ func readCurrentVersions(projectPath string, cfg *config.Config, packages []conf
 		versions[pkg.Name] = ver
 	}
 	return versions, nil
+}
+
+// checkDistinctTags fails when two packages would get the same tag name, which
+// happens in a monorepo whose tag template doesn't include {{ .Package }}.
+func checkDistinctTags(tagByPackage map[string]string) error {
+	owners := make(map[string][]string)
+	for pkgName, tag := range tagByPackage {
+		owners[tag] = append(owners[tag], pkgName)
+	}
+	tags := make([]string, 0, len(owners))
+	for tag := range owners {
+		tags = append(tags, tag)
+	}
+	sort.Strings(tags)
+	for _, tag := range tags {
+		if pkgs := owners[tag]; len(pkgs) > 1 {
+			sort.Strings(pkgs)
+			return fmt.Errorf("packages %s would all be tagged %q; include {{ .Package }} in the tag template",
+				strings.Join(pkgs, ", "), tag)
+		}
+	}
+	return nil
+}
+
+// mergeVersions returns the current version of every package with the given
+// updates applied on top. Handlers that refer to other packages (Helm's
+// appDependency) need a version for every package, not only the bumped ones.
+func mergeVersions(current, updates map[string]semver.Version) map[string]semver.Version {
+	merged := make(map[string]semver.Version, len(current)+len(updates))
+	for name, v := range current {
+		merged[name] = v
+	}
+	for name, v := range updates {
+		merged[name] = v
+	}
+	return merged
 }
 
 // CollectVersionFiles collects all version files that should be staged for the given packages
