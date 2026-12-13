@@ -272,5 +272,23 @@
         "changeType": "patch"
       }
     ]
+  },
+  {
+    "version": "0.8.0",
+    "package": "shipyard",
+    "tag": "v0.8.0",
+    "timestamp": "2026-12-13T14:41:27.167153548Z",
+    "consignments": [
+      {
+        "id": "20261213-140322-wykosz",
+        "summary": "Add docker, terraform/opentofu and custom ecosystems, extraFiles on any package, tag-only for every ecosystem, and a tags command for image tags",
+        "changeType": "minor"
+      },
+      {
+        "id": "20261213-142011-gjurxl",
+        "summary": "Keep history and prerelease lock files in the user cache directory so they never appear as untracked files in repositories",
+        "changeType": "patch"
+      }
+    ]
   }
 ]

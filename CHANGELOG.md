@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.8.0] - 2026-12-13
+**Package**: shipyard
+
+### Features
+- Add docker, terraform/opentofu and custom ecosystems, extraFiles on any package, tag-only for every ecosystem, and a tags command for image tags
+
+### Bug Fixes
+- Keep history and prerelease lock files in the user cache directory so they never appear as untracked files in repositories
+
 ## [0.7.7] - 2026-12-13
 **Package**: shipyard
 
