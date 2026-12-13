@@ -67,7 +67,7 @@ jobs:
             echo "This PR modifies code but doesn't include a consignment (change note)."
             echo ""
             echo "Please add a consignment using:"
-            echo "  shipyard add --summary \"Your change description\" --bump [major|minor|patch]"
+            echo "  shipyard add --summary \"Your change description\" --type [major|minor|patch]"
             echo ""
             echo "Or add the 'skip-consignment' label if this change doesn't require versioning"
             echo "(e.g., CI config, dev tooling, tests only)"
