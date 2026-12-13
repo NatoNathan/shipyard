@@ -158,7 +158,7 @@ Without `--version` or `--all-versions`, only the latest version is shown.
 - Only `string` fields can be filtered; `int`, `list` and `map` fields return an error
 - For fields with `allowedValues`, a value outside the list is an error
 - Keys not defined in `shipyard.yaml` work but print a warning; so do optional fields
-- A version with no matching consignments prints "No changes in this release"
+- With the default template, a version with no matching consignments prints "No changes in this release"; with `--all-versions` such versions are skipped
 
 See [Custom metadata](../guide/metadata.md).
 

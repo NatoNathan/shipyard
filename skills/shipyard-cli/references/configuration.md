@@ -538,8 +538,10 @@ shipyard add --metadata author=dev@example.com --metadata issue=JIRA-123
 
 **Validation** (only in `shipyard add`; see [metadata.md](./metadata.md) for full rules and examples):
 - Keys not in configuration are accepted and stored as strings (not rejected)
-- Required fields must be provided and non-empty
-- Values must match `allowedValues`, `pattern` (unanchored Go regex), length/range/item limits
+- Required fields must be provided and non-empty, unless they have a `default` (which is then written)
+- String fields: `allowedValues`, `pattern` (unanchored Go regex), `minLength`/`maxLength`
+- Int fields: `min`/`max`; list fields: `itemType`, `minItems`/`maxItems`; map fields: JSON object only
+- `allowedValues`/`pattern` are ignored on non-string fields (an int field with `allowedValues` accepts any int)
 - `default` is written to the consignment when the field is left out (v0.8.1+; earlier versions dropped it)
 - Hand-edited consignments and `shipyard validate` are not checked
 

@@ -324,7 +324,7 @@ metadata:
 
 | Property | Description |
 |----------|-------------|
-| `name` | Field name (used in `--metadata key=value` and as `.Metadata.<name>` in templates). Case-sensitive. |
+| `name` | Field name (used in `--metadata key=value` and as `.Metadata.<name>` in templates; names with `-` need `index .Metadata "<name>"`). Case-sensitive. |
 | `required` | `shipyard add` fails if the field is missing or empty |
 | `type` | `string` (default), `int`, `list`, or `map` |
 | `default` | Written to the consignment when the field is left out, then validated (from v0.8.1; earlier versions didn't write it) |

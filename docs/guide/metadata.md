@@ -45,9 +45,9 @@ Add login
 
 | Property | Applies to | Meaning |
 | --- | --- | --- |
-| `name` | all | Key used in `--metadata name=value` and in templates (`.Metadata.name`). Case-sensitive. |
+| `name` | all | Key used in `--metadata name=value` and in templates. Case-sensitive. Names like `issue` can be read as `.Metadata.issue`; names with `-` or other non-identifier characters need `index .Metadata "ticket-id"`. |
 | `type` | all | `string` (default), `int`, `list` or `map`. |
-| `required` | all | `add` fails if the field is missing or empty. |
+| `required` | all | `add` fails if the field is missing or empty, unless it has a `default`, which is then written instead. |
 | `default` | all | Written to the consignment when the field is left out (required or not). See [Defaults](#defaults). |
 | `description` | all | Shown in interactive prompts. |
 | `allowedValues` | string | The value must be one of these. Interactive `add` shows a picker. |
@@ -141,14 +141,17 @@ shipyard add -p web -t patch -s "Fix logout redirect" \
   -m issue=WEB-31 -m issueUrl=https://jira.example.com/browse/WEB-31
 ```
 
-The changelog line becomes `- Fix logout redirect ([#WEB-31](https://jira.example.com/browse/WEB-31))`. If you would rather not type the URL each time, leave `issueUrl` out and build the link in your own template:
+The changelog line becomes `- Fix logout redirect ([#WEB-31](https://jira.example.com/browse/WEB-31))`. If you would rather not type the URL each time, leave `issueUrl` out and build the link in your own changelog template. Changelog templates get one entry per version under `.Entries`:
 
 ```gotemplate
+# Changelog
+{{ range .Entries }}
+## {{ .Version }}
 {{ range .Consignments }}- {{ .Summary }}{{ with .Metadata.issue }} ([{{ . }}](https://jira.example.com/browse/{{ . }})){{ end }}
-{{ end }}
+{{ end }}{{ end }}
 ```
 
-Changelog and commit templates only read files (`source:`), not `inline:`, so put this in a file and point `templates.changelog.source` at it, or pass it to `shipyard release-notes --template`.
+Changelog templates are only read from files (`source:`), not `inline:`, so save this as `.shipyard/templates/changelog.tmpl` and set `templates.changelog.source` to that path. For single-version release notes (`shipyard release-notes --template <file>`), drop the outer `range .Entries`: release-notes templates get `.Consignments` directly.
 
 ### Release notes per team
 
@@ -174,7 +177,7 @@ How `--filter` behaves:
 - With `allowedValues`, a value outside the list is an error, which catches typos.
 - A key not in `metadata.fields` still works, with a warning. Filtering on an optional field also warns.
 - Matching is exact and case-sensitive. Several `--filter` flags must all match.
-- If nothing matches, the release still prints with "No changes in this release".
+- If nothing matches, the default single-version template prints "No changes in this release". With `--all-versions`, versions without matches are skipped; a custom template decides for itself.
 
 ### Credit authors in tags
 
@@ -253,7 +256,7 @@ shipyard add -p web -t minor -s "New checkout" -m labels=ui,payments -m risk=4
 {{ end }}
 ```
 
-These can't be used with `--filter`. Use them in templates, or read them from `shipyard status --json`, which includes each pending consignment's metadata.
+These can't be used with `--filter`. Use them in templates, or read them from `shipyard status --json --verbose`, which includes each pending consignment's metadata.
 
 ## See also
 

@@ -179,7 +179,7 @@ Only `patch`, `minor`, and `major` are accepted.
 
 If metadata fields are configured in `shipyard.yaml`, provided values are validated:
 - Values of defined fields are parsed by `type` (`string`, `int`, `list`, `map`) and checked against `pattern`, `allowedValues`, length, range and item-count limits
-- Required fields must be present and non-empty
+- Required fields must be present and non-empty, unless they have a `default`
 - Keys that are not defined are accepted and stored as strings
 - Fields with a `default` that you leave out get the default written to the consignment (from v0.8.1)
 
@@ -1993,7 +1993,7 @@ Without `--version` or `--all-versions`, only the latest version is shown.
 - Only `string` fields can be filtered; `int`, `list` and `map` fields return an error
 - For fields with `allowedValues`, a value outside the list is an error
 - Keys not defined in `shipyard.yaml` work but print a warning; so do optional fields
-- A version with no matching consignments prints "No changes in this release"
+- With the default template, a version with no matching consignments prints "No changes in this release"; with `--all-versions` such versions are skipped
 
 See [Custom metadata](./metadata.md).
 

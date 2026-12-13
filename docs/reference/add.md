@@ -153,7 +153,7 @@ Only `patch`, `minor`, and `major` are accepted.
 
 If metadata fields are configured in `shipyard.yaml`, provided values are validated:
 - Values of defined fields are parsed by `type` (`string`, `int`, `list`, `map`) and checked against `pattern`, `allowedValues`, length, range and item-count limits
-- Required fields must be present and non-empty
+- Required fields must be present and non-empty, unless they have a `default`
 - Keys that are not defined are accepted and stored as strings
 - Fields with a `default` that you leave out get the default written to the consignment (from v0.8.1)
 
