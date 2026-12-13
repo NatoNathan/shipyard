@@ -172,11 +172,9 @@ Add things
 	require.NoError(t, err)
 	status, err := wt.Status()
 	require.NoError(t, err)
-	for _, f := range []string{"services/api/openapi.yaml", "services/api/Dockerfile", "services/api/package.json"} {
-		if fs, dirty := status[f]; dirty {
-			assert.Equal(t, gogit.Unmodified, fs.Worktree, "%s should be committed", f)
-		}
-	}
+	// Everything is committed, and no lock file is left behind in the repo
+	// (this project has no .shipyard/.gitignore, like repos from older inits)
+	assert.True(t, status.IsClean(), "uncommitted changes: %v", status)
 }
 
 func TestTagsCommand(t *testing.T) {
@@ -212,4 +210,33 @@ func TestApplyTagOnlyTagDefaults(t *testing.T) {
 	single := &config.Config{Packages: []config.Package{{Name: "vpc", Ecosystem: config.EcosystemTerraform}}}
 	applyTagOnlyTagDefaults(single)
 	assert.Nil(t, single.Packages[0].Templates, "single package keeps the global default")
+}
+
+func TestNewEcosystems_TagBasedPrereleaseReleasesItsTarget(t *testing.T) {
+	cfgYAML := `packages:
+  - name: vpc
+    path: modules/vpc
+    ecosystem: terraform
+`
+	dir := setupEcosystemProject(t, cfgYAML, map[string]string{
+		"modules/vpc/main.tf": "",
+		".shipyard/consignments/20260101-120000-abc123.md": `---
+id: 20260101-120000-abc123
+timestamp: 2026-01-01T12:00:00Z
+packages: [vpc]
+changeType: minor
+---
+
+Add subnets
+`,
+	}, []string{"v1.1.0", "v1.2.0-rc.1"})
+
+	require.NoError(t, runVersionWithDir(dir, &VersionCommandOptions{}))
+
+	exists, err := git.VerifyTagExists(dir, "v1.2.0")
+	require.NoError(t, err)
+	assert.True(t, exists, "a minor change after 1.2.0-rc.1 releases 1.2.0, not 1.3.0")
+	exists, err = git.VerifyTagExists(dir, "v1.3.0")
+	require.NoError(t, err)
+	assert.False(t, exists)
 }
