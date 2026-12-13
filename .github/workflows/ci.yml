@@ -113,6 +113,8 @@ jobs:
 
   snyk:
     name: Snyk
+    # Disabled: SNYK_TOKEN fails auth (SNYK-0005). Re-enable once the token is refreshed.
+    if: false
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
