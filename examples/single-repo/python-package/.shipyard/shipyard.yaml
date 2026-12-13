@@ -31,48 +31,51 @@ packages:
 templates:
   # Inline template using multiline YAML string
   # Keep a Changelog format (https://keepachangelog.com/)
-  changelog: |
-    # Changelog
+  changelog:
+    inline: |
+      # Changelog
 
-    All notable changes to this project will be documented in this file.
+      All notable changes to this project will be documented in this file.
 
-    The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
-    and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+      The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
+      and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-    ## [{{.Version}}] - {{.Date | date "2006-01-02"}}
+      ## [{{.Version}}] - {{.Date | date "2006-01-02"}}
 
-    {{range .Consignments}}
-    ### {{.ChangeType | title}}
+      {{range .Consignments}}
+      ### {{.ChangeType | title}}
 
-    - {{.Summary}}
+      - {{.Summary}}
 
-    {{end}}
+      {{end}}
 
   # Simple tag format for Python packages
-  tagName: "v{{.Version}}"
+  tagName:
+    inline: "v{{.Version}}"
 
   # Release notes with pip installation instructions
-  releaseNotes: |
-    # Release {{.Version}}
+  releaseNotes:
+    inline: |
+      # Release {{.Version}}
 
-    ## Installation
+      ## Installation
 
-    ```bash
-    pip install mylib=={{.Version}}
-    ```
+      ```bash
+      pip install mylib=={{.Version}}
+      ```
 
-    ## Changes
+      ## Changes
 
-    {{range .Consignments}}
-    ### {{.ChangeType | upper}}
+      {{range .Consignments}}
+      ### {{.ChangeType | upper}}
 
-    {{.Summary}}
+      {{.Summary}}
 
-    {{end}}
+      {{end}}
 
-    ## Full Changelog
+      ## Full Changelog
 
-    See [CHANGELOG.md](./CHANGELOG.md) for full history.
+      See [CHANGELOG.md](./CHANGELOG.md) for full history.
 
 # Consignment Storage (optional)
 consignments:
@@ -84,7 +87,6 @@ history:
 
 # GitHub Integration (optional)
 github:
-  enabled: false
   # owner: "your-org"
   # repo: "your-python-lib"
 
@@ -117,7 +119,7 @@ github:
 # ==============================================================================
 #
 # 1. Add a change note:
-#    $ shipyard add --summary "Add async support" --bump minor
+#    $ shipyard add --summary "Add async support" --type minor
 #
 # 2. Check pending changes:
 #    $ shipyard status
@@ -138,7 +140,7 @@ github:
 #    $ twine upload dist/*
 #
 # 5. Create GitHub release:
-#    $ GITHUB_TOKEN=xxx shipyard release-notes --package mylib --publish
+#    $ GITHUB_TOKEN=xxx shipyard release --package mylib
 #
 # ==============================================================================
 #

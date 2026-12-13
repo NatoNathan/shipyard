@@ -11,6 +11,10 @@
 #
 # Documentation: https://shipyard.tamez.dev/docs/config
 # Template Reference: https://shipyard.tamez.dev/docs/templates
+#
+# NOTE: `templates.releaseNotes` is not read by `shipyard release` or
+# `shipyard release-notes` yet. Save the template below as a .tmpl file and
+# pass it explicitly: `shipyard release-notes --template path/to/notes.tmpl`.
 
 # Metadata configuration to support enhanced release notes
 metadata:
@@ -43,104 +47,107 @@ packages:
 # Template Configuration
 templates:
   # Standard changelog
-  changelog: "builtin:default"
+  changelog:
+    source: "builtin:default"
 
   # Simple tag format
-  tagName: "v{{.Version}}"
+  tagName:
+    inline: "v{{.Version}}"
 
   # Enhanced release notes with rich formatting
-  releaseNotes: |
-    # 🚀 Release {{.Version}}
+  releaseNotes:
+    inline: |
+      # 🚀 Release {{.Version}}
 
-    Released: {{.Date | date "January 2, 2006"}}
+      Released: {{.Date | date "January 2, 2006"}}
 
-    {{if .BreakingChanges}}
-    ## ⚠️ Breaking Changes
+      {{if .BreakingChanges}}
+      ## ⚠️ Breaking Changes
 
-    {{range .BreakingChanges}}
-    - **{{.Summary}}**
-      {{if .Metadata.issue}}([#{{.Metadata.issue}}](https://github.com/your-org/your-repo/issues/{{.Metadata.issue}})){{end}}
-      {{if .Metadata.author}}by @{{.Metadata.author}}{{end}}
+      {{range .BreakingChanges}}
+      - **{{.Summary}}**
+        {{if .Metadata.issue}}([#{{.Metadata.issue}}](https://github.com/your-org/your-repo/issues/{{.Metadata.issue}})){{end}}
+        {{if .Metadata.author}}by @{{.Metadata.author}}{{end}}
 
-    {{end}}
-    {{end}}
+      {{end}}
+      {{end}}
 
-    {{if .Features}}
-    ## ✨ New Features
+      {{if .Features}}
+      ## ✨ New Features
 
-    {{range .Features}}
-    - {{.Summary}}
-      {{if .Metadata.issue}}([#{{.Metadata.issue}}](https://github.com/your-org/your-repo/issues/{{.Metadata.issue}})){{end}}
-      {{if .Metadata.author}}by @{{.Metadata.author}}{{end}}
+      {{range .Features}}
+      - {{.Summary}}
+        {{if .Metadata.issue}}([#{{.Metadata.issue}}](https://github.com/your-org/your-repo/issues/{{.Metadata.issue}})){{end}}
+        {{if .Metadata.author}}by @{{.Metadata.author}}{{end}}
 
-    {{end}}
-    {{end}}
+      {{end}}
+      {{end}}
 
-    {{if .BugFixes}}
-    ## 🐛 Bug Fixes
+      {{if .BugFixes}}
+      ## 🐛 Bug Fixes
 
-    {{range .BugFixes}}
-    - {{.Summary}}
-      {{if .Metadata.issue}}([#{{.Metadata.issue}}](https://github.com/your-org/your-repo/issues/{{.Metadata.issue}})){{end}}
-      {{if .Metadata.author}}by @{{.Metadata.author}}{{end}}
+      {{range .BugFixes}}
+      - {{.Summary}}
+        {{if .Metadata.issue}}([#{{.Metadata.issue}}](https://github.com/your-org/your-repo/issues/{{.Metadata.issue}})){{end}}
+        {{if .Metadata.author}}by @{{.Metadata.author}}{{end}}
 
-    {{end}}
-    {{end}}
+      {{end}}
+      {{end}}
 
-    {{if .Documentation}}
-    ## 📚 Documentation
+      {{if .Documentation}}
+      ## 📚 Documentation
 
-    {{range .Documentation}}
-    - {{.Summary}}
-      {{if .Metadata.author}}by @{{.Metadata.author}}{{end}}
+      {{range .Documentation}}
+      - {{.Summary}}
+        {{if .Metadata.author}}by @{{.Metadata.author}}{{end}}
 
-    {{end}}
-    {{end}}
+      {{end}}
+      {{end}}
 
-    {{if .Chores}}
-    ## 🔧 Maintenance
+      {{if .Chores}}
+      ## 🔧 Maintenance
 
-    {{range .Chores}}
-    - {{.Summary}}
-      {{if .Metadata.author}}by @{{.Metadata.author}}{{end}}
+      {{range .Chores}}
+      - {{.Summary}}
+        {{if .Metadata.author}}by @{{.Metadata.author}}{{end}}
 
-    {{end}}
-    {{end}}
+      {{end}}
+      {{end}}
 
-    ---
+      ---
 
-    ## 📦 Installation
+      ## 📦 Installation
 
-    ### Go Module
-    ```bash
-    go get github.com/your-org/your-repo@v{{.Version}}
-    ```
+      ### Go Module
+      ```bash
+      go get github.com/your-org/your-repo@v{{.Version}}
+      ```
 
-    ### Docker
-    ```bash
-    docker pull your-org/your-app:{{.Version}}
-    ```
+      ### Docker
+      ```bash
+      docker pull your-org/your-app:{{.Version}}
+      ```
 
-    ### Binary Download
-    Download binaries from the [Assets](#assets) section below.
+      ### Binary Download
+      Download binaries from the [Assets](#assets) section below.
 
-    ---
+      ---
 
-    ## 🔗 Links
+      ## 🔗 Links
 
-    - **Full Changelog**: https://github.com/your-org/your-repo/compare/v{{.PreviousVersion}}...v{{.Version}}
-    - **Documentation**: https://docs.your-org.com/v{{.Version}}
-    - **Issues**: https://github.com/your-org/your-repo/issues
+      - **Full Changelog**: https://github.com/your-org/your-repo/compare/v{{.PreviousVersion}}...v{{.Version}}
+      - **Documentation**: https://docs.your-org.com/v{{.Version}}
+      - **Issues**: https://github.com/your-org/your-repo/issues
 
-    {{if .Contributors}}
-    ## 👥 Contributors
+      {{if .Contributors}}
+      ## 👥 Contributors
 
-    Thank you to all contributors who made this release possible:
+      Thank you to all contributors who made this release possible:
 
-    {{range .Contributors}}
-    - @{{.}}
-    {{end}}
-    {{end}}
+      {{range .Contributors}}
+      - @{{.}}
+      {{end}}
+      {{end}}
 
 # ==============================================================================
 # Template Variables for Enhanced Release Notes:

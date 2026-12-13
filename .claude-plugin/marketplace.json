@@ -1,0 +1,24 @@
+{
+  "name": "shipyard",
+  "description": "Claude Code plugin for Shipyard, the consignment-based versioning and release tool",
+  "owner": {
+    "name": "Nathan Tamez",
+    "url": "https://github.com/NatoNathan"
+  },
+  "plugins": [
+    {
+      "name": "shipyard",
+      "source": "./skills/shipyard-cli",
+      "description": "Teaches Claude to use the Shipyard CLI: consignments, version bumps, pre-releases, changelogs, releases and shipyard.yaml configuration",
+      "author": {
+        "name": "Nathan Tamez",
+        "url": "https://github.com/NatoNathan"
+      },
+      "homepage": "https://github.com/NatoNathan/shipyard",
+      "repository": "https://github.com/NatoNathan/shipyard",
+      "license": "MIT",
+      "keywords": ["versioning", "semver", "changelog", "release", "monorepo"],
+      "category": "development"
+    }
+  ]
+}

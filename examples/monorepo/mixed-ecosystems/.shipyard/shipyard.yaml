@@ -66,15 +66,16 @@ packages:
 
     # Custom changelog template for web app
     templates:
-      changelog: |
-        # Web App Changelog
+      changelog:
+        inline: |
+          # Web App Changelog
 
-        ## v{{.Version}} - {{.Date | date "2006-01-02"}}
+          ## v{{.Version}} - {{.Date | date "2006-01-02"}}
 
-        {{range .Consignments}}
-        **{{.ChangeType | upper}}**: {{.Summary}}
-        {{if .Metadata.team}}(Team: {{.Metadata.team}}){{end}}
-        {{end}}
+          {{range .Consignments}}
+          **{{.ChangeType | upper}}**: {{.Summary}}
+          {{if .Metadata.team}}(Team: {{.Metadata.team}}){{end}}
+          {{end}}
 
   # API server (Go)
   - name: "api-server"
@@ -101,7 +102,8 @@ packages:
 
     # Custom tag format for Docker images
     templates:
-      tagName: "api-server-{{.Version}}"
+      tagName:
+        inline: "api-server-{{.Version}}"
 
   # Worker service (Go)
   - name: "worker"
@@ -121,7 +123,8 @@ packages:
         strategy: "linked"
 
     templates:
-      tagName: "worker-{{.Version}}"
+      tagName:
+        inline: "worker-{{.Version}}"
 
   # Shared UI components (NPM)
   - name: "ui-components"
@@ -149,40 +152,43 @@ packages:
 # Global Template Configuration (optional)
 templates:
   # Keep a Changelog format
-  changelog: |
-    # Changelog
+  changelog:
+    inline: |
+      # Changelog
 
-    All notable changes to this project will be documented in this file.
+      All notable changes to this project will be documented in this file.
 
-    ## [{{.Version}}] - {{.Date | date "2006-01-02"}}
+      ## [{{.Version}}] - {{.Date | date "2006-01-02"}}
 
-    {{range .Consignments}}
-    ### {{.ChangeType | title}}
+      {{range .Consignments}}
+      ### {{.ChangeType | title}}
 
-    {{.Summary}}
+      {{.Summary}}
 
-    *By {{.Metadata.author}}*{{if .Metadata.team}} ({{.Metadata.team}}){{end}}
+      *By {{.Metadata.author}}*{{if .Metadata.team}} ({{.Metadata.team}}){{end}}
 
-    {{end}}
+      {{end}}
 
   # Monorepo tag format
-  tagName: "{{.Package}}/v{{.Version}}"
+  tagName:
+    inline: "{{.Package}}/v{{.Version}}"
 
   # Enhanced release notes
-  releaseNotes: |
-    # {{.Package}} v{{.Version}}
+  releaseNotes:
+    inline: |
+      # {{.Package}} v{{.Version}}
 
-    {{range .Consignments}}
-    ## {{.ChangeType | upper}}
+      {{range .Consignments}}
+      ## {{.ChangeType | upper}}
 
-    {{.Summary}}
+      {{.Summary}}
 
-    {{end}}
+      {{end}}
 
-    {{if .Ecosystem}}
-    ---
-    **Ecosystem**: {{.Ecosystem}}
-    {{end}}
+      {{if .Ecosystem}}
+      ---
+      **Ecosystem**: {{.Ecosystem}}
+      {{end}}
 
 # Consignment Storage (optional)
 consignments:
@@ -194,7 +200,6 @@ history:
 
 # GitHub Integration (optional)
 github:
-  enabled: false
   # owner: "your-org"
   # repo: "your-monorepo"
 
@@ -231,7 +236,7 @@ github:
 #    $ shipyard add \
 #      --package core \
 #      --summary "Add authentication API" \
-#      --bump minor \
+#      --type minor \
 #      --metadata author="dev@example.com" \
 #      --metadata team="platform"
 #
@@ -239,7 +244,7 @@ github:
 #    $ shipyard add \
 #      --package python-sdk \
 #      --summary "Add auth client" \
-#      --bump minor \
+#      --type minor \
 #      --metadata author="dev@example.com" \
 #      --metadata team="sdks"
 #
@@ -247,7 +252,7 @@ github:
 #    $ shipyard status
 #
 # 4. Version all packages with changes:
-#    $ shipyard version --all
+#    $ shipyard version
 #
 #    Result (with dependency propagation):
 #    - core/version.go updated to v1.5.0

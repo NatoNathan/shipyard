@@ -113,6 +113,11 @@ Either `--id` or `--all` must be specified. Running `remove` without flags retur
 
 If a consignment ID specified with `--id` does not exist, the command returns an error.
 
+### Invalid IDs
+
+IDs that aren't valid consignment IDs (for example `../../README`) are rejected before any file is
+touched. See [ID Format](../consignment-format.md#id-format).
+
 ### Empty Directory
 
 Running `remove --all` with no pending consignments exits successfully with a message:

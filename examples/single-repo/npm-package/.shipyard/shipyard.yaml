@@ -57,39 +57,42 @@ packages:
 templates:
   # Custom changelog template with metadata
   # Multiline YAML string (implied inline template)
-  changelog: |
-    # Changelog
+  changelog:
+    inline: |
+      # Changelog
 
-    ## Version {{.Version}}
+      ## Version {{.Version}}
 
-    Released: {{.Date | date "2006-01-02"}}
+      Released: {{.Date | date "2006-01-02"}}
 
-    {{range .Consignments}}
-    ### {{.ChangeType | upper}}
+      {{range .Consignments}}
+      ### {{.ChangeType | upper}}
 
-    {{.Summary}}{{if .Metadata.breaking}} **[BREAKING CHANGE]**{{end}}
+      {{.Summary}}{{if .Metadata.breaking}} **[BREAKING CHANGE]**{{end}}
 
-    - Author: {{.Metadata.author}}
-    {{if .Metadata.issue}}- Issue: {{.Metadata.issue}}{{end}}
-    {{if .Metadata.platforms}}- Platforms: {{.Metadata.platforms | join ", "}}{{end}}
+      - Author: {{.Metadata.author}}
+      {{if .Metadata.issue}}- Issue: {{.Metadata.issue}}{{end}}
+      {{if .Metadata.platforms}}- Platforms: {{.Metadata.platforms | join ", "}}{{end}}
 
-    {{end}}
+      {{end}}
 
   # Simple tag format (single line)
-  tagName: "v{{.Version}}"
+  tagName:
+    inline: "v{{.Version}}"
 
   # Enhanced release notes
-  releaseNotes: |
-    # Release {{.Version}}
+  releaseNotes:
+    inline: |
+      # Release {{.Version}}
 
-    {{range .Consignments}}
-    ## {{.ChangeType | upper}}{{if .Metadata.breaking}} - BREAKING CHANGE{{end}}
+      {{range .Consignments}}
+      ## {{.ChangeType | upper}}{{if .Metadata.breaking}} - BREAKING CHANGE{{end}}
 
-    {{.Summary}}
+      {{.Summary}}
 
-    *By {{.Metadata.author}}{{if .Metadata.issue}} - [{{.Metadata.issue}}]{{end}}*
+      *By {{.Metadata.author}}{{if .Metadata.issue}} - [{{.Metadata.issue}}]{{end}}*
 
-    {{end}}
+      {{end}}
 
 # Consignment Storage (optional)
 consignments:
@@ -101,7 +104,6 @@ history:
 
 # GitHub Integration (optional)
 github:
-  enabled: false
   # owner: "your-org"
   # repo: "your-npm-package"
 
@@ -115,7 +117,7 @@ github:
 # 2. Non-interactive mode (provide required metadata):
 #    $ shipyard add \
 #      --summary "Add TypeScript support" \
-#      --bump minor \
+#      --type minor \
 #      --metadata author="dev@example.com" \
 #      --metadata issue="PROJ-456" \
 #      --metadata breaking=true
@@ -133,7 +135,7 @@ github:
 #    $ npm publish
 #
 # 6. Create GitHub release:
-#    $ GITHUB_TOKEN=xxx shipyard release-notes --package my-package --publish
+#    $ GITHUB_TOKEN=xxx shipyard release --package my-package
 #
 # ==============================================================================
 #

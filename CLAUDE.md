@@ -211,7 +211,7 @@ Description of the change...
 
 - Default config: `.shipyard/shipyard.yaml`
 - Consignments directory: `.shipyard/consignments/`
-- History tracking: `.shipyard/history.yaml`
+- History tracking: `.shipyard/history.json`
 
 ## Supported Ecosystems
 
@@ -222,10 +222,19 @@ Each ecosystem has its own version file format and update logic in `internal/eco
 ## Release Process
 
 Releases are automated via GitHub Actions (`.github/workflows/release.yml`):
-1. Tag is pushed (format: `vX.Y.Z`)
-2. Builds binaries for all platforms
-3. Creates GitHub release with generated notes
-4. Publishes to npm registry
-5. Builds and pushes Docker images to GHCR
+1. Tag is pushed (format: `vX.Y.Z`; the Dagger `Dist`/`Release` functions reject anything else)
+2. Builds binaries and Docker images once (Dagger `Dist`)
+3. Attests the archives and images with GitHub build provenance (`actions/attest`)
+4. Creates the GitHub release and uploads the attested files
+5. Publishes to npm with provenance (the Dagger container needs the `GITHUB_*` run context passed in)
+6. Pushes the attested Docker images to GHCR
 
-The Dagger pipeline is defined in `dagger/` for reproducible builds.
+The Dagger pipeline is defined in `dagger/` for reproducible builds. Its container images are pinned
+by digest in `dagger/types.go`; Dependabot can't see those, so bump them by hand.
+
+## Agent Skill and Claude Code Plugin
+
+- `skills/shipyard-cli/` is the agent skill (SKILL.md plus `references/`). When you change CLI
+  behaviour, flags or config, update the skill and `docs/` in the same PR.
+- `.claude-plugin/marketplace.json` publishes that skill directory as the `shipyard` Claude Code
+  plugin. Check it with `claude plugin validate .` after changing either.

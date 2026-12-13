@@ -53,6 +53,10 @@ lint-dagger:
 security-dagger:
     dagger call security --source=.
 
+# Regenerate the agent skill's command reference from docs/reference
+skill-docs:
+    ./scripts/gen-skill-commands.sh
+
 # Format code
 fmt:
     go fmt ./...

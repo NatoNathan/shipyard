@@ -24,28 +24,32 @@ packages:
     ecosystem: "npm"
     # Override tag format for this package
     templates:
-      tagName: "web/{{.Version}}"  # Shorter prefix for web app
+      tagName:  # Shorter prefix for web app
+        inline: "web/{{.Version}}"
 
 # Global Template Configuration
 templates:
-  changelog: "builtin:default"
+  changelog:
+    source: "builtin:default"
 
   # Standard monorepo tag format: package-name/vX.Y.Z
   # This keeps tags organized and easy to filter
-  tagName: "{{.Package}}/v{{.Version}}"
+  tagName:
+    inline: "{{.Package}}/v{{.Version}}"
 
-  releaseNotes: |
-    # {{.Package}} v{{.Version}}
+  releaseNotes:
+    inline: |
+      # {{.Package}} v{{.Version}}
 
-    Package: `{{.Package}}`
-    Tag: `{{.Package}}/v{{.Version}}`
+      Package: `{{.Package}}`
+      Tag: `{{.Package}}/v{{.Version}}`
 
-    {{range .Consignments}}
-    ## {{.ChangeType | upper}}
+      {{range .Consignments}}
+      ## {{.ChangeType | upper}}
 
-    {{.Summary}}
+      {{.Summary}}
 
-    {{end}}
+      {{end}}
 
 # ==============================================================================
 # Monorepo Tag Strategies:
@@ -179,9 +183,9 @@ templates:
 # GitHub Release Integration:
 # ==============================================================================
 #
-# When using --publish flag, tags are used as GitHub release tags:
+# `shipyard release` uses these tags as GitHub release tags:
 #
-#   $ shipyard release-notes --package core --publish
+#   $ GITHUB_TOKEN=xxx shipyard release --package core
 #
 # Creates GitHub release with:
 # - Tag: core/v1.2.0

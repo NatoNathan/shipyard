@@ -33,15 +33,18 @@ packages:
 templates:
   # Changelog template for CHANGELOG.md generation
   # "builtin:default" uses the standard changelog format
-  changelog: "builtin:default"
+  changelog:
+    source: "builtin:default"
 
   # Tag name format for git tags
   # "builtin:default" produces "vX.Y.Z" format
-  tagName: "builtin:default"
+  tagName:
+    source: "builtin:default"
 
   # Release notes template for GitHub releases
   # "builtin:default" uses standard release notes format
-  releaseNotes: "builtin:default"
+  releaseNotes:
+    source: "builtin:default"
 
 # Consignment Storage Configuration (optional)
 # Consignments are pending change notes before they're released
@@ -58,11 +61,8 @@ history:
   path: ".shipyard/history.json"
 
 # GitHub Integration Configuration (optional)
-# Enable GitHub release creation when running 'shipyard release-notes --publish'
+# Used by 'shipyard release' to create GitHub releases (needs GITHUB_TOKEN)
 github:
-  # Whether to create GitHub releases automatically
-  # Can be overridden by --publish flag or SHIPYARD_GITHUB_PUBLISH env var
-  enabled: false
 
   # GitHub organization or username (uncomment when enabling)
   # owner: "your-org"
@@ -75,7 +75,7 @@ github:
 # ==============================================================================
 #
 # 1. Add a change note:
-#    $ shipyard add --summary "Add user authentication" --bump minor
+#    $ shipyard add --summary "Add user authentication" --type minor
 #
 # 2. Check pending changes:
 #    $ shipyard status
@@ -87,6 +87,6 @@ github:
 #    $ shipyard release-notes --package app
 #
 # 5. (Optional) Publish to GitHub:
-#    $ GITHUB_TOKEN=xxx shipyard release-notes --package app --publish
+#    $ GITHUB_TOKEN=xxx shipyard release --package app
 #
 # ==============================================================================

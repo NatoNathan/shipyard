@@ -100,30 +100,33 @@ packages:
 
 # Template Configuration (optional)
 templates:
-  changelog: "builtin:default"
+  changelog:
+    source: "builtin:default"
 
   # Monorepo tag format
-  tagName: "{{.Package}}/v{{.Version}}"
+  tagName:
+    inline: "{{.Package}}/v{{.Version}}"
 
   # Enhanced release notes showing dependencies
-  releaseNotes: |
-    # {{.Package}} v{{.Version}}
+  releaseNotes:
+    inline: |
+      # {{.Package}} v{{.Version}}
 
-    {{range .Consignments}}
-    ## {{.ChangeType | upper}}
+      {{range .Consignments}}
+      ## {{.ChangeType | upper}}
 
-    {{.Summary}}
+      {{.Summary}}
 
-    {{end}}
+      {{end}}
 
-    {{if .Dependencies}}
-    ## Dependency Updates
+      {{if .Dependencies}}
+      ## Dependency Updates
 
-    This release includes updates from:
-    {{range .Dependencies}}
-    - {{.Package}} v{{.Version}}
-    {{end}}
-    {{end}}
+      This release includes updates from:
+      {{range .Dependencies}}
+      - {{.Package}} v{{.Version}}
+      {{end}}
+      {{end}}
 
 # Consignment Storage (optional)
 consignments:
@@ -135,7 +138,6 @@ history:
 
 # GitHub Integration (optional)
 github:
-  enabled: false
   # owner: "your-org"
   # repo: "your-monorepo"
 
@@ -190,7 +192,7 @@ github:
 # Scenario: Add change to core with minor bump
 #
 # 1. Add change to core:
-#    $ shipyard add --package core --summary "Add caching" --bump minor
+#    $ shipyard add --package core --summary "Add caching" --type minor
 #
 # 2. Run version (with --cascade to propagate):
 #    $ shipyard version --package core --cascade
@@ -209,15 +211,15 @@ github:
 # ==============================================================================
 #
 # 1. Add changes to multiple packages:
-#    $ shipyard add --package core --summary "Add feature" --bump minor
-#    $ shipyard add --package api-client --summary "Fix bug" --bump patch
+#    $ shipyard add --package core --summary "Add feature" --type minor
+#    $ shipyard add --package api-client --summary "Fix bug" --type patch
 #
 # 2. Check what will be versioned:
 #    $ shipyard status
 #    # Shows all packages with pending changes
 #
 # 3. Version all packages with changes:
-#    $ shipyard version --all
+#    $ shipyard version
 #    # Automatically handles dependency propagation
 #
 # 4. Or version specific package and cascade:
