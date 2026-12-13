@@ -170,6 +170,14 @@ Some ecosystems support additional configuration through the `options` field:
 - `appDependency`: Package name whose version should be used for the chart's `appVersion` field
   (works from v0.7.7; earlier versions ignored it because option keys were lowercased)
 
+### Custom Metadata
+
+Consignments can carry extra fields (`shipyard add -m issue=WEB-12 -m team=web`). Define them under
+`metadata.fields` to type-check and validate them in `add`. Templates read them as `.Metadata.<name>`
+(guard with `with`), and `release-notes --filter team=web` filters on string fields. Undefined keys are
+accepted as strings, and a field's `default` is written when it is left out. `-m labels=ui,auth` keeps
+the comma (v0.8.0 and earlier split on it). Details and examples: **`references/metadata.md`**.
+
 For detailed configuration options, consult **`references/configuration.md`**.
 
 ## Common Workflows
@@ -492,6 +500,7 @@ For detailed information, consult:
 - **`references/configuration.md`** - shipyard.yaml structure and options
 - **`references/workflows.md`** - Common workflow patterns and CI/CD integration
 - **`references/templates.md`** - Template system and customization
+- **`references/metadata.md`** - Custom consignment metadata: validation, templates, filters, examples
 - **`references/history-conversion.md`** - Converting existing changelogs to history.json
 
 ## Troubleshooting

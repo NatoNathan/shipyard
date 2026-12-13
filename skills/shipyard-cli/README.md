@@ -12,6 +12,7 @@ shipyard-cli/
     ├── configuration.md              # shipyard.yaml deep dive
     ├── workflows.md                  # Common workflow patterns and CI/CD
     ├── templates.md                  # Template system documentation
+    ├── metadata.md                   # Custom consignment metadata
     └── history-conversion.md         # Converting existing changelogs
 ```
 
@@ -147,6 +148,12 @@ Template system documentation:
 - Template data structures
 - Template functions
 - Examples
+
+### references/metadata.md
+Custom consignment metadata:
+- Field types and validation rules
+- Metadata in templates and `release-notes --filter`
+- Common uses (tickets, teams, authors, migration notes)
 
 ### references/history-conversion.md
 Converting existing changelogs:

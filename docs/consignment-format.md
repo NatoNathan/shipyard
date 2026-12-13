@@ -73,16 +73,17 @@ commands fail and name the file, `shipyard validate` reports it, and `shipyard r
 
 ### Metadata
 
-Custom fields defined in `shipyard.yaml` under `metadata.fields`:
+Free-form key-value pairs, usually set with `shipyard add --metadata key=value`. Fields defined in `shipyard.yaml` under `metadata.fields` are stored with their type:
 
 ```yaml
 metadata:
-  author: dev@example.com
-  issue: JIRA-123
-  priority: high
+  issue: JIRA-123        # string
+  risk: 3                # int
+  labels: [ui, auth]     # list
+  owners: {web: ana}     # map
 ```
 
-Values are validated against the configuration.
+`shipyard add` validates values against the configuration; a file written or edited by hand is not validated. Metadata is copied into `history.json` on `shipyard version` and is available to templates as `.Metadata`. See [Custom metadata](./guide/metadata.md).
 
 ## Body Content
 

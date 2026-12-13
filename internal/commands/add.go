@@ -60,6 +60,10 @@ func runAdd(projectPath string, options AddOptions) error {
 		return errors.NewValidationError("summary", "summary cannot be empty")
 	}
 
+	// Fill in configured defaults for fields that weren't provided, so the
+	// consignment records them (and they are validated like any other value)
+	options.Metadata = applyMetadataDefaults(cfg, options.Metadata)
+
 	// Validate metadata against config if metadata validation is configured
 	if err := metadata.ValidateMetadata(cfg, options.Metadata); err != nil {
 		return err
@@ -182,6 +186,33 @@ func validateChangeType(changeType string) error {
 
 	return errors.NewValidationError("changeType",
 		fmt.Sprintf("invalid change type: %s (valid: %s)", changeType, strings.Join(validTypes, ", ")))
+}
+
+// applyMetadataDefaults returns a copy of input with each configured field's
+// default added when that field is absent. Fields without a default are left out.
+func applyMetadataDefaults(cfg *config.Config, input map[string]string) map[string]string {
+	var result map[string]string
+	if input != nil {
+		result = make(map[string]string, len(input))
+		for k, v := range input {
+			result[k] = v
+		}
+	}
+
+	for _, field := range cfg.Metadata.Fields {
+		if field.Default == "" {
+			continue
+		}
+		if _, ok := result[field.Name]; ok {
+			continue
+		}
+		if result == nil {
+			result = make(map[string]string)
+		}
+		result[field.Name] = field.Default
+	}
+
+	return result
 }
 
 // convertMetadata converts string map to interface map with proper type parsing
@@ -496,7 +527,8 @@ creation, or use flags to log cargo directly.`,
 	cmd.Flags().StringSliceVarP(&packages, "package", "p", nil, "package name(s) affected by this change")
 	cmd.Flags().StringVarP(&typeName, "type", "t", "", "change type: patch, minor, or major")
 	cmd.Flags().StringVarP(&summary, "summary", "s", "", "summary of the change")
-	cmd.Flags().StringSliceVarP(&metadata, "metadata", "m", nil, "metadata in key=value format (can be repeated)")
+	// StringArray, not StringSlice: values may contain commas (lists, JSON maps)
+	cmd.Flags().StringArrayVarP(&metadata, "metadata", "m", nil, "metadata in key=value format (can be repeated)")
 
 	// Register package name completion
 	RegisterPackageCompletions(cmd, "package")

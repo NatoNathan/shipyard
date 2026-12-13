@@ -536,10 +536,14 @@ metadata:
 shipyard add --metadata author=dev@example.com --metadata issue=JIRA-123
 ```
 
-**Validation:**
-- Fields not in configuration are rejected
-- Required fields must be provided
-- Values must match allowedValues if defined
+**Validation** (only in `shipyard add`; see [metadata.md](./metadata.md) for full rules and examples):
+- Keys not in configuration are accepted and stored as strings (not rejected)
+- Required fields must be provided and non-empty, unless they have a `default` (which is then written)
+- String fields: `allowedValues`, `pattern` (unanchored Go regex), `minLength`/`maxLength`
+- Int fields: `min`/`max`; list fields: `itemType`, `minItems`/`maxItems`; map fields: JSON object only
+- `allowedValues`/`pattern` are ignored on non-string fields (an int field with `allowedValues` accepts any int)
+- `default` is written to the consignment when the field is left out (v0.8.1+; earlier versions dropped it)
+- Hand-edited consignments and `shipyard validate` are not checked
 
 ## History Configuration
 
@@ -733,40 +737,24 @@ packages:
 
 metadata:
   fields:
-    - name: author
-      required: true
     - name: issue
       required: true
-    - name: reviewer
-      required: false
-    - name: category
-      required: false
-      allowedValues:
-        - feature
-        - bugfix
-        - security
-        - performance
-    - name: breaking
-      required: false
-      allowedValues:
-        - "true"
-        - "false"
+      pattern: "^[A-Z]+-[0-9]+$"
+    - name: team
+      required: true
+      allowedValues: [platform, web, data]
+    - name: migration
+      description: What users must change
+    - name: labels
+      type: list
+      maxItems: 5
 
 templates:
-  releaseNotes:
-    inline: |
-      # {{.Package}} {{.Version}}
-
-      {{range .Consignments}}
-      ## {{.Metadata.category | upper}}
-
-      {{.Summary}}
-
-      - Author: {{.Metadata.author}}
-      - Issue: {{.Metadata.issue}}
-      {{if .Metadata.breaking}}⚠️ BREAKING CHANGE{{end}}
-      {{end}}
+  changelog:
+    source: builtin:keepachangelog   # prints (#<issue>) per change
 ```
+
+`templates.releaseNotes` is not read by any command, so put custom release-notes templates in a file and pass `shipyard release-notes --template <file>`. More examples in [metadata.md](./metadata.md).
 
 ## Configuration Validation
 
@@ -783,7 +771,6 @@ shipyard validate
 - Dependency references valid
 - No circular dependencies
 - Template sources accessible
-- Metadata field definitions valid
 
 **Common Errors:**
 
@@ -850,7 +837,7 @@ packages:
 
 - Keep field definitions consistent across repos (remote config isn't implemented yet, so copy them)
 - Make critical fields required (author, issue)
-- Use options for enum fields
+- Use `allowedValues` for enum fields (it also makes `release-notes --filter` reject typos)
 - Keep field names simple and consistent
 
 ### Dependency Strategy

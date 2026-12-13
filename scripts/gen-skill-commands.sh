@@ -38,8 +38,10 @@ done
     awk '/^```/ { fence = !fence } { if (!fence && $0 ~ /^#/) $0 = "#" $0; print }' "$ref/$p.md" |
       sed -E \
         -e 's/\]\(\.\.\/configuration\.md(#[^)]*)?\)/](@SKILL_CONFIG@)/g' \
+        -e 's/\]\(\.\.\/guide\/metadata\.md(#[^)]*)?\)/](@SKILL_METADATA@)/g' \
         -e 's/\[([^]]+)\]\(\.\.?\/[^)]*\)/\1/g' \
-        -e 's/@SKILL_CONFIG@/.\/configuration.md/g'
+        -e 's/@SKILL_CONFIG@/.\/configuration.md/g' \
+        -e 's/@SKILL_METADATA@/.\/metadata.md/g'
     printf '\n---\n\n'
   done
 } > "$out"

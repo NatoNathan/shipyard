@@ -308,36 +308,34 @@ Remote template downloads are bounded: HTTP(S) sources use a timeout, response-s
 
 ### `metadata`
 
-Define custom metadata fields for consignments.
+Define custom metadata fields for consignments. For how metadata reaches templates and release-notes filters, and worked examples, see [Custom metadata](./guide/metadata.md).
 
 ```yaml
 metadata:
   fields:
-    - name: author
+    - name: issue
       required: true
-      type: string
-    - name: priority
-      type: string
-      allowedValues: [low, medium, high]
-      default: medium
+      pattern: "^[A-Z]+-[0-9]+$"
+    - name: team
+      allowedValues: [platform, web, data]
 ```
 
 #### Field Properties
 
 | Property | Description |
 |----------|-------------|
-| `name` | Field name (used in `--metadata key=value`) |
-| `required` | Whether field must be provided |
-| `type` | `string`, `int`, `list`, or `map` |
-| `default` | Default value if not provided |
+| `name` | Field name (used in `--metadata key=value` and as `.Metadata.<name>` in templates; names with `-` need `index .Metadata "<name>"`). Case-sensitive. |
+| `required` | `shipyard add` fails if the field is missing or empty |
+| `type` | `string` (default), `int`, `list`, or `map` |
+| `default` | Written to the consignment when the field is left out, then validated (from v0.8.1; earlier versions didn't write it) |
 | `description` | Help text for interactive prompts |
-| `allowedValues` | List of valid values |
+| `allowedValues` | List of valid values (string fields); interactive `add` shows a picker |
 
 #### String Validation
 
 | Property | Description |
 |----------|-------------|
-| `pattern` | Regex pattern to match |
+| `pattern` | Go regular expression. Not anchored: use `^...$` to match the whole value |
 | `minLength` | Minimum string length |
 | `maxLength` | Maximum string length |
 
@@ -355,6 +353,14 @@ metadata:
 | `itemType` | Type of list items (`string` or `int`) |
 | `minItems` | Minimum number of items |
 | `maxItems` | Maximum number of items |
+
+`map` fields take a JSON object and have no further validation.
+
+#### Validation Behaviour
+
+- Only `shipyard add` validates metadata. Hand-written consignments and `shipyard validate` are not checked against these fields.
+- Keys that are not defined here are still accepted and stored as strings.
+- Values are stored with their type (`risk: 3`, a YAML list for `list`, a YAML mapping for `map`).
 
 ### `consignments`
 

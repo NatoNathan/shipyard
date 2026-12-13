@@ -20,7 +20,7 @@ changeType: minor
 Add batch endpoint
 ```
 
-The `changeType` is `patch`, `minor` or `major`. When several consignments touch one package, the largest change type wins. You can require extra fields such as an issue number with [metadata](../configuration.md#metadata). Full schema: [Consignment format](../consignment-format.md).
+The `changeType` is `patch`, `minor` or `major`. When several consignments touch one package, the largest change type wins. You can require extra fields such as an issue number with [custom metadata](./metadata.md). Full schema: [Consignment format](../consignment-format.md).
 
 ## Versioning
 
