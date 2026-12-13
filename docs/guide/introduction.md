@@ -12,14 +12,14 @@ Instead of editing version numbers and changelogs by hand, you add a small markd
 
 ## The workflow
 
-1. [`shipyard init`](/reference/init) creates `.shipyard/shipyard.yaml` for your repository.
-2. [`shipyard add`](/reference/add) records a consignment for each change.
-3. [`shipyard status`](/reference/status) shows what the next release will contain.
-4. [`shipyard version`](/reference/version) applies the bumps, updates changelogs, commits and tags.
-5. [`shipyard release`](/reference/release) optionally publishes a GitHub release for the new tag.
+1. [`shipyard init`](../reference/init.md) creates `.shipyard/shipyard.yaml` for your repository.
+2. [`shipyard add`](../reference/add.md) records a consignment for each change.
+3. [`shipyard status`](../reference/status.md) shows what the next release will contain.
+4. [`shipyard version`](../reference/version.md) applies the bumps, updates changelogs, commits and tags.
+5. [`shipyard release`](../reference/release.md) optionally publishes a GitHub release for the new tag.
 
 ## A note on names
 
 Shipyard's CLI uses a nautical vocabulary in its help text and aliases: `consign` and `log` for `add`, `sail` and `bump` for `version`. The docs use the plain names. A consignment is a change entry; the history file is the record of past releases.
 
-Next: [install Shipyard](/guide/installation) or jump to the [quick start](/guide/quick-start).
+Next: [install Shipyard](./installation.md) or jump to the [quick start](./quick-start.md).

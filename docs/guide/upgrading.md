@@ -18,4 +18,4 @@ Docker installs can't upgrade themselves. Pull a newer image instead:
 docker pull ghcr.io/natonathan/shipyard:latest
 ```
 
-Full details: [`shipyard upgrade`](/reference/upgrade).
+Full details: [`shipyard upgrade`](../reference/upgrade.md).

@@ -38,8 +38,8 @@ Once installed, the agent picks the skill up when you ask it to "add a consignme
 
 This site publishes machine-readable copies of the docs:
 
-- [`/llms.txt`](/llms.txt): an index of every page.
-- [`/llms-full.txt`](/llms-full.txt): the full docs in one file.
+- [`/llms.txt`](https://shipyard.tamez.dev/llms.txt): an index of every page.
+- [`/llms-full.txt`](https://shipyard.tamez.dev/llms-full.txt): the full docs in one file.
 
 Point an agent at either when it needs the reference without browsing.
 

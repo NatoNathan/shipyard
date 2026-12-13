@@ -28,4 +28,4 @@ packages:
 
 ## More ecosystems
 
-Docker images, Terraform modules and custom regex-based version files are in progress. This page will cover them once they are released; until then, the [changelog](/changelog) is the place to check.
+Docker images, Terraform modules and custom regex-based version files are in progress. This page will cover them once they are released; until then, the [changelog](../changelog.md) is the place to check.

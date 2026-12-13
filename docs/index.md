@@ -56,18 +56,18 @@ curl -sSL https://raw.githubusercontent.com/natonathan/shipyard/main/install.sh 
 
 :::
 
-See [Installation](/guide/installation) for direct downloads, Windows and how to verify a release.
+See [Installation](./guide/installation.md) for direct downloads, Windows and how to verify a release.
 
 ## Four commands, one release flow
 
 | Step | Command | What it does |
 | --- | --- | --- |
-| 1 | [`shipyard add`](/reference/add) | Records the change as a consignment that ships in the same pull request. |
-| 2 | [`shipyard status`](/reference/status) | Shows the pending bump for each package, including ones pulled in by dependencies. |
-| 3 | [`shipyard version`](/reference/version) | Writes the new versions, updates changelogs, commits and tags. |
-| 4 | [`shipyard release`](/reference/release) | Publishes a GitHub release for a tag that `version` created. |
+| 1 | [`shipyard add`](./reference/add.md) | Records the change as a consignment that ships in the same pull request. |
+| 2 | [`shipyard status`](./reference/status.md) | Shows the pending bump for each package, including ones pulled in by dependencies. |
+| 3 | [`shipyard version`](./reference/version.md) | Writes the new versions, updates changelogs, commits and tags. |
+| 4 | [`shipyard release`](./reference/release.md) | Publishes a GitHub release for a tag that `version` created. |
 
 ## Supported ecosystems
 
-Go, npm, Python, Helm, Cargo and Deno. See [Ecosystems](/reference/ecosystems) for which files Shipyard reads and writes for each.
+Go, npm, Python, Helm, Cargo and Deno. See [Ecosystems](./reference/ecosystems.md) for which files Shipyard reads and writes for each.
 

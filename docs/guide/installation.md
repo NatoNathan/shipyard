@@ -88,4 +88,4 @@ shipyard --version
 shipyard --help
 ```
 
-To update later, see [Upgrading Shipyard](/guide/upgrading).
+To update later, see [Upgrading Shipyard](./upgrading.md).

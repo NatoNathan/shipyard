@@ -1,6 +1,6 @@
 # Quick start
 
-This walks a single-package repository from nothing to a tagged release. It takes about five minutes. For several packages in one repository, read this first and then [Monorepos](/guide/monorepos).
+This walks a single-package repository from nothing to a tagged release. It takes about five minutes. For several packages in one repository, read this first and then [Monorepos](./monorepos.md).
 
 ## 1. Initialise
 
@@ -28,7 +28,7 @@ On your feature branch, after making a change:
 shipyard add --type minor --summary "Add CSV export"
 ```
 
-This writes a file to `.shipyard/consignments/`. Commit it with your change so it is reviewed in the same pull request. Run `shipyard add` with no flags to be prompted instead. See [Consignment format](/consignment-format) for what the file contains.
+This writes a file to `.shipyard/consignments/`. Commit it with your change so it is reviewed in the same pull request. Run `shipyard add` with no flags to be prompted instead. See [Consignment format](../consignment-format.md) for what the file contains.
 
 ## 3. See what will be released
 
@@ -56,10 +56,10 @@ git push --follow-tags
 shipyard release
 ```
 
-`release` creates a GitHub release for the tag `version` made, with notes rendered from the history. It needs a `GITHUB_TOKEN` and the `github` block in your config. See [`shipyard release`](/reference/release).
+`release` creates a GitHub release for the tag `version` made, with notes rendered from the history. It needs a `GITHUB_TOKEN` and the `github` block in your config. See [`shipyard release`](../reference/release.md).
 
 ## Next
 
-- [Core concepts](/guide/concepts) explains consignments, history and propagation.
-- [Continuous integration](/guide/ci) automates step 4.
-- [Configuration](/configuration) lists every option.
+- [Core concepts](./concepts.md) explains consignments, history and propagation.
+- [Continuous integration](./ci.md) automates step 4.
+- [Configuration](../configuration.md) lists every option.

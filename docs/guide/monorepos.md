@@ -72,6 +72,6 @@ Consignments for other packages stay pending.
 
 ## Examples
 
-- [Basic monorepo](/guide/examples#monorepo-basic)
-- [Monorepo with dependencies](/guide/examples#monorepo-with-dependencies)
-- [Mixed ecosystems](/guide/examples#monorepo-mixed-ecosystems)
+- [Basic monorepo](./examples.md#monorepo-basic)
+- [Monorepo with dependencies](./examples.md#monorepo-with-dependencies)
+- [Mixed ecosystems](./examples.md#monorepo-mixed-ecosystems)

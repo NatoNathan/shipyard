@@ -2,7 +2,7 @@
 
 ## Packages
 
-A package is anything with its own version: a Go module, an npm package, a Helm chart, a Rust crate. Each package has a `name`, a `path` and an `ecosystem` in `.shipyard/shipyard.yaml`. The ecosystem tells Shipyard which file holds the version. See [Ecosystems](/reference/ecosystems).
+A package is anything with its own version: a Go module, an npm package, a Helm chart, a Rust crate. Each package has a `name`, a `path` and an `ecosystem` in `.shipyard/shipyard.yaml`. The ecosystem tells Shipyard which file holds the version. See [Ecosystems](../reference/ecosystems.md).
 
 ## Consignments
 
@@ -20,11 +20,11 @@ changeType: minor
 Add batch endpoint
 ```
 
-The `changeType` is `patch`, `minor` or `major`. When several consignments touch one package, the largest change type wins. You can require extra fields such as an issue number with [metadata](/configuration#metadata). Full schema: [Consignment format](/consignment-format).
+The `changeType` is `patch`, `minor` or `major`. When several consignments touch one package, the largest change type wins. You can require extra fields such as an issue number with [metadata](../configuration.md#metadata). Full schema: [Consignment format](../consignment-format.md).
 
 ## Versioning
 
-[`shipyard version`](/reference/version) does the release in one step:
+[`shipyard version`](../reference/version.md) does the release in one step:
 
 1. Reads pending consignments and works out each package's bump.
 2. Applies dependency propagation (below).
@@ -59,7 +59,7 @@ packages:
 | `linked` | `api` is bumped too, with the same change type, or as set by `bumpMapping` |
 | `fixed` | `api` is not bumped automatically |
 
-Shipyard builds a dependency graph, finds cycles, and applies bumps in dependency order. Packages that depend on each other in a cycle are bumped together. More in [Monorepos](/guide/monorepos).
+Shipyard builds a dependency graph, finds cycles, and applies bumps in dependency order. Packages that depend on each other in a cycle are bumped together. More in [Monorepos](./monorepos.md).
 
 ## Templates
 
@@ -71,4 +71,4 @@ templates:
     inline: "v{{ .Version }}"
 ```
 
-A plain string such as `tagName: "v{{ .Version }}"` is not accepted. See [Tag templates](/tag-generation) and [Configuration](/configuration#templates).
+A plain string such as `tagName: "v{{ .Version }}"` is not accepted. See [Tag templates](../tag-generation.md) and [Configuration](../configuration.md#templates).

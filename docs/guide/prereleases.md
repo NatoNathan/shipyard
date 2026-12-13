@@ -54,4 +54,4 @@ A snapshot never touches the prerelease state, so you can run it on any branch a
 
 Both commands exit with `2` when there is nothing pending to release, or when `promote` can't advance. `promote` exits with `3` when no prerelease has been started. Scripts can treat `2` as "nothing to do".
 
-Reference: [`prerelease`](/reference/prerelease), [`promote`](/reference/promote), [`snapshot`](/reference/snapshot).
+Reference: [`prerelease`](../reference/prerelease.md), [`promote`](../reference/promote.md), [`snapshot`](../reference/snapshot.md).

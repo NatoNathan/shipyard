@@ -85,4 +85,4 @@ If a tag push should start your release workflow, push with a GitHub App token o
 
 ## Snapshot builds
 
-To publish a build of every pull request, see [Snapshots in CI](/guide/prereleases#snapshots-in-ci).
+To publish a build of every pull request, see [Snapshots in CI](./prereleases.md#snapshots-in-ci).
