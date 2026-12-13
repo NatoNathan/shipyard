@@ -250,8 +250,17 @@ func (m *Shipyard) PublishNPM(
 	oidcTokenUrl string,
 	// GitHub Actions OIDC bearer token (ACTIONS_ID_TOKEN_REQUEST_TOKEN)
 	oidcToken *dagger.Secret,
+	// File of KEY=VALUE lines with the GitHub Actions run context that npm
+	// needs to build its provenance statement (see providerEnvVars).
+	// +optional
+	githubEnv *dagger.File,
 ) error {
 	versionNum := strings.TrimPrefix(version, "v")
+
+	providerEnv, err := readProviderEnv(ctx, githubEnv)
+	if err != nil {
+		return err
+	}
 
 	// Embed release checksums so the postinstall script can verify the binary
 	checksums, err := m.extractChecksums(ctx, artifacts)
@@ -272,7 +281,13 @@ func (m *Shipyard) PublishNPM(
 		From(NodeImage).
 		WithEnvVariable("ACTIONS_ID_TOKEN_REQUEST_URL", oidcTokenUrl).
 		WithEnvVariable("GITHUB_ACTIONS", "true").
-		WithEnvVariable("NPM_CONFIG_PROVENANCE", "true").
+		WithEnvVariable("NPM_CONFIG_PROVENANCE", "true")
+	for _, key := range providerEnvVars {
+		if value, ok := providerEnv[key]; ok {
+			publisher = publisher.WithEnvVariable(key, value)
+		}
+	}
+	publisher = publisher.
 		WithSecretVariable("ACTIONS_ID_TOKEN_REQUEST_TOKEN", oidcToken).
 		WithMountedDirectory("/package", npmPackage).
 		WithWorkdir("/package").

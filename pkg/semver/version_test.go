@@ -242,16 +242,40 @@ func TestBump(t *testing.T) {
 			want:       Version{Major: 0, Minor: 0, Patch: 1},
 		},
 		{
-			name:       "bump from pre-release strips pre-release",
+			name:       "patch on pre-release releases its target",
 			version:    Version{Major: 1, Minor: 2, Patch: 3, PreRelease: "alpha.1"},
 			changeType: "patch",
-			want:       Version{Major: 1, Minor: 2, Patch: 4},
+			want:       Version{Major: 1, Minor: 2, Patch: 3},
 		},
 		{
-			name:       "bump minor from pre-release strips pre-release",
+			name:       "minor on minor pre-release releases its target",
 			version:    Version{Major: 1, Minor: 2, Patch: 0, PreRelease: "beta.3"},
 			changeType: "minor",
+			want:       Version{Major: 1, Minor: 2, Patch: 0},
+		},
+		{
+			name:       "minor on patch pre-release bumps minor",
+			version:    Version{Major: 1, Minor: 2, Patch: 1, PreRelease: "rc.1"},
+			changeType: "minor",
 			want:       Version{Major: 1, Minor: 3, Patch: 0},
+		},
+		{
+			name:       "major on major pre-release releases its target",
+			version:    Version{Major: 2, Minor: 0, Patch: 0, PreRelease: "rc.2"},
+			changeType: "major",
+			want:       Version{Major: 2, Minor: 0, Patch: 0},
+		},
+		{
+			name:       "major on minor pre-release bumps major",
+			version:    Version{Major: 1, Minor: 1, Patch: 0, PreRelease: "rc.1"},
+			changeType: "major",
+			want:       Version{Major: 2, Minor: 0, Patch: 0},
+		},
+		{
+			name:       "build metadata is dropped",
+			version:    Version{Major: 1, Minor: 2, Patch: 3, BuildMetadata: "b.1"},
+			changeType: "patch",
+			want:       Version{Major: 1, Minor: 2, Patch: 4},
 		},
 		{
 			name:       "invalid change type",

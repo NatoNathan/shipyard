@@ -246,5 +246,18 @@
         "changeType": "patch"
       }
     ]
+  },
+  {
+    "version": "0.7.6",
+    "package": "shipyard",
+    "tag": "v0.7.6",
+    "timestamp": "2026-12-13T14:08:43.662150485Z",
+    "consignments": [
+      {
+        "id": "20261213-140020-bcz9vm",
+        "summary": "Fix version calculation bugs: repeated prerelease runs no longer re-bump the target, packages bumped through dependencies get history and changelog entries, monorepo tag collisions fail clearly and init picks a per-package tag template, a missing changelog template no longer crashes version, and Cargo updates leave rust-version alone",
+        "changeType": "patch"
+      }
+    ]
   }
 ]

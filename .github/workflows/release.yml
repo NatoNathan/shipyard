@@ -63,6 +63,15 @@ jobs:
           VERSION_TAG: ${{ github.ref_name }}
           DIST_DIR: ${{ runner.temp }}/dist
         run: |
+          # npm builds its provenance statement from these run-context
+          # variables, which do not reach the Dagger container on their own.
+          GITHUB_ENV_FILE="$RUNNER_TEMP/npm-provenance.env"
+          for key in GITHUB_EVENT_NAME GITHUB_REF GITHUB_REPOSITORY GITHUB_REPOSITORY_ID \
+            GITHUB_REPOSITORY_OWNER_ID GITHUB_RUN_ATTEMPT GITHUB_RUN_ID GITHUB_SERVER_URL \
+            GITHUB_SHA GITHUB_WORKFLOW_REF RUNNER_ENVIRONMENT; do
+            printf '%s=%s\n' "$key" "${!key}"
+          done > "$GITHUB_ENV_FILE"
+
           dagger call release \
             --source=. \
             --dist="$DIST_DIR" \
@@ -72,7 +81,8 @@ jobs:
             --npm-oidc-token=env:ACTIONS_ID_TOKEN_REQUEST_TOKEN \
             --docker-registry=ghcr.io/natonathan/shipyard \
             --docker-username=${{ github.repository_owner }} \
-            --docker-token=env:DOCKER_TOKEN
+            --docker-token=env:DOCKER_TOKEN \
+            --github-env="$GITHUB_ENV_FILE"
 
       - name: Resolve Docker image digest
         id: image

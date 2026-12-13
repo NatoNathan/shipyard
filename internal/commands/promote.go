@@ -158,13 +158,9 @@ func runPromoteWithDir(projectPath string, opts *PromoteCommandOptions) error {
 		return fmt.Errorf("failed to create propagator: %w", err)
 	}
 
-	// Use base versions for propagation (strip pre-release)
-	baseVersions := make(map[string]semver.Version)
-	for k, v := range currentVersions {
-		baseVersions[k] = v.BaseVersion()
-	}
-
-	versionBumps, err := propagator.Propagate(baseVersions, consignments)
+	// Pass the versions as they are on disk: semver.Bump on a pre-release
+	// resolves to its existing target, so repeat runs keep the same target.
+	versionBumps, err := propagator.Propagate(currentVersions, consignments)
 	if err != nil {
 		return fmt.Errorf("failed to calculate version bumps: %w", err)
 	}

@@ -146,17 +146,13 @@ func runPrereleaseWithDir(projectPath string, opts *PrereleaseCommandOptions) er
 		return err
 	}
 
-	// Use base versions (without pre-release) for propagation
-	baseVersions := make(map[string]semver.Version)
-	for k, v := range currentVersions {
-		baseVersions[k] = v.BaseVersion()
-	}
-
 	propagator, err := version.NewPropagator(depGraph)
 	if err != nil {
 		return fmt.Errorf("failed to create propagator: %w", err)
 	}
-	versionBumps, err := propagator.Propagate(baseVersions, consignments)
+	// Pass the versions as they are on disk: semver.Bump on a pre-release
+	// resolves to its existing target, so repeat runs keep the same target.
+	versionBumps, err := propagator.Propagate(currentVersions, consignments)
 	if err != nil {
 		return fmt.Errorf("failed to calculate version bumps: %w", err)
 	}

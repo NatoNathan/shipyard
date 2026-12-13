@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.7.6] - 2026-12-13
+**Package**: shipyard
+
+### Bug Fixes
+- Fix version calculation bugs: repeated prerelease runs no longer re-bump the target, packages bumped through dependencies get history and changelog entries, monorepo tag collisions fail clearly and init picks a per-package tag template, a missing changelog template no longer crashes version, and Cargo updates leave rust-version alone
+
 ## [0.7.5] - 2026-12-13
 **Package**: shipyard
 

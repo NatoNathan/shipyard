@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/NatoNathan/shipyard/internal/config"
 	gogit "github.com/go-git/go-git/v5"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -289,3 +290,22 @@ func TestInitCommand_RemoteConfig(t *testing.T) {
 	assert.Contains(t, string(configContent), remoteConfigPath, "Config should reference remote config URL")
 }
 
+// Regression: init wrote the single-package "v{{ .Version }}" tag template for
+// monorepos too, so two packages at the same version collided on one tag.
+func TestApplyMonorepoTagDefault(t *testing.T) {
+	two := []config.Package{{Name: "a", Path: "a"}, {Name: "b", Path: "b"}}
+
+	cfg := &config.Config{Packages: two, Templates: config.TemplateConfig{TagName: &config.TemplateSource{Source: "builtin:default"}}}
+	applyMonorepoTagDefault(cfg)
+	assert.Equal(t, monorepoTagTemplate, cfg.Templates.TagName.Inline)
+
+	single := &config.Config{Packages: two[:1], Templates: config.TemplateConfig{TagName: &config.TemplateSource{Source: "builtin:default"}}}
+	applyMonorepoTagDefault(single)
+	assert.Equal(t, "builtin:default", single.Templates.TagName.Source)
+	assert.Empty(t, single.Templates.TagName.Inline)
+
+	custom := &config.Config{Packages: two, Templates: config.TemplateConfig{TagName: &config.TemplateSource{Source: "builtin:npm"}}}
+	applyMonorepoTagDefault(custom)
+	assert.Equal(t, "builtin:npm", custom.Templates.TagName.Source)
+	assert.Empty(t, custom.Templates.TagName.Inline)
+}
