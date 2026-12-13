@@ -175,8 +175,8 @@ Some ecosystems support additional configuration through the `options` field:
 Consignments can carry extra fields (`shipyard add -m issue=WEB-12 -m team=web`). Define them under
 `metadata.fields` to type-check and validate them in `add`. Templates read them as `.Metadata.<name>`
 (guard with `with`), and `release-notes --filter team=web` filters on string fields. Undefined keys are
-accepted as strings, `default` is not written to the consignment, and `-m` splits on commas, so quote
-list values: `-m '"labels=ui,auth"'`. Details and examples: **`references/metadata.md`**.
+accepted as strings, and a field's `default` is written when it is left out. `-m labels=ui,auth` keeps
+the comma (v0.8.0 and earlier split on it). Details and examples: **`references/metadata.md`**.
 
 For detailed configuration options, consult **`references/configuration.md`**.
 

@@ -327,7 +327,7 @@ metadata:
 | `name` | Field name (used in `--metadata key=value` and as `.Metadata.<name>` in templates). Case-sensitive. |
 | `required` | `shipyard add` fails if the field is missing or empty |
 | `type` | `string` (default), `int`, `list`, or `map` |
-| `default` | Lets a missing required field pass validation, but is **not** written to the consignment; interactive `add` shows it as placeholder text |
+| `default` | Written to the consignment when the field is left out, then validated (from v0.8.1; earlier versions didn't write it) |
 | `description` | Help text for interactive prompts |
 | `allowedValues` | List of valid values (string fields); interactive `add` shows a picker |
 

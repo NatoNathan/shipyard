@@ -69,11 +69,11 @@ shipyard add --metadata author=dev@example.com
 shipyard add --metadata author=dev@example.com --metadata issue=JIRA-123
 ```
 
-The flag splits on commas, so a value containing a comma must be quoted as a whole, with inner quotes doubled:
+Each `--metadata` takes one whole `key=value`, commas included (up to v0.8.0 the flag split on commas):
 
 ```bash
-shipyard add -m '"labels=ui,auth"'               # list field
-shipyard add -m '"owners={""web"":""ana""}"'     # map field (JSON object)
+shipyard add -m labels=ui,auth                # list field
+shipyard add -m 'owners={"web":"ana"}'        # map field (JSON object)
 ```
 
 ## Examples
@@ -155,7 +155,7 @@ If metadata fields are configured in `shipyard.yaml`, provided values are valida
 - Values of defined fields are parsed by `type` (`string`, `int`, `list`, `map`) and checked against `pattern`, `allowedValues`, length, range and item-count limits
 - Required fields must be present and non-empty
 - Keys that are not defined are accepted and stored as strings
-- `default` values are not written to the consignment
+- Fields with a `default` that you leave out get the default written to the consignment (from v0.8.1)
 
 In interactive mode, `add` prompts for each configured field you didn't pass with `--metadata` (a picker for `allowedValues`, validated input otherwise). With `--package`, `--type` and `--summary` all given, it doesn't prompt.
 

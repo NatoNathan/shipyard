@@ -50,7 +50,7 @@ Add login
 | `name` | all | Key used in `--metadata name=value` and in templates (`.Metadata.name`). Case-sensitive. |
 | `type` | all | `string` (default), `int`, `list` or `map`. |
 | `required` | all | `add` fails if the field is missing or empty. |
-| `default` | all | See [Defaults are not written](#defaults-are-not-written). |
+| `default` | all | Written to the consignment when the field is left out (required or not). See [Defaults](#defaults). |
 | `description` | all | Shown in interactive prompts. |
 | `allowedValues` | string | The value must be one of these. Interactive `add` shows a picker. |
 | `pattern` | string | Go regular expression. It is not anchored, so write `^...$` to match the whole value. |
@@ -65,10 +65,12 @@ Types are stored as real YAML types, so `risk: 3` is a number and `labels` is a 
 | --- | --- | --- |
 | `string` | `-m team=web` | `team: web` |
 | `int` | `-m risk=3` | `risk: 3` |
-| `list` | `-m '"labels=ui,auth"'` | `labels: [ui, auth]` |
-| `map` | `-m '"owners={""web"":""ana""}"'` | `owners: {web: ana}` |
+| `list` | `-m labels=ui,auth` | `labels: [ui, auth]` |
+| `map` | `-m 'owners={"web":"ana"}'` | `owners: {web: ana}` |
 
-The quoting for lists and maps is not a typo. `--metadata` is a comma-separated flag, so `-m labels=ui,auth` is read as two values (`labels=ui` and `auth`) and fails with `invalid metadata format: auth`. Wrapping the whole `key=value` in double quotes, with inner quotes doubled, keeps it as one value. A list value can be comma-separated or a JSON array; a map value must be a JSON object. If that is too awkward, use interactive `add` or edit the consignment file by hand.
+Each `-m` takes one whole `key=value`, commas included. A list value can be comma-separated or a JSON array; a map value must be a JSON object, so quote it for your shell.
+
+> **Before v0.8.1:** Up to v0.8.0, `--metadata` split its value on commas, so `-m labels=ui,auth` failed with `invalid metadata format: auth`. The workaround was CSV quoting: `-m '"labels=ui,auth"'`. Drop that quoting on newer versions, or the key will include a literal `"`.
 
 ## Validation rules
 
@@ -77,9 +79,13 @@ The quoting for lists and maps is not a typo. `--metadata` is a comma-separated 
 - With no `metadata.fields` at all, anything goes and every value is a string.
 - Errors name the field, for example `validation failed for issue: "web-1" does not match pattern ^[A-Z]+-[0-9]+$` or `validation failed for team: "ops" not in allowed values: [platform web data]`.
 
-### Defaults are not written
+### Defaults
 
-`default` does not end up in the consignment. A required field with a default passes validation when it is left out, but the consignment is written without it, so templates and filters never see the default. In interactive `add` the default only changes the prompt: it is shown as placeholder text, and a select field with a default gets no empty choice. Until this changes, handle missing values in the template instead, for example `{{ .Metadata.team | default "platform" }}`.
+When a field with a `default` is left out, `add` writes the default into the consignment, then validates it like any other value. That applies to optional fields too, so every new consignment carries the field. An explicit value always wins. In interactive `add`, the default is shown as placeholder text, and skipping the prompt gives you the default.
+
+Defaults only apply when the consignment is created. Consignments written before you added a default, or by hand, don't get it, so templates can still fall back: `{{ .Metadata.team | default "platform" }}`.
+
+> **Before v0.8.1:** Up to v0.8.0, defaults let a required field pass validation but were never written to the consignment.
 
 ## In templates
 
@@ -237,7 +243,7 @@ metadata:
 ```
 
 ```bash
-shipyard add -p web -t minor -s "New checkout" -m '"labels=ui,payments"' -m risk=4
+shipyard add -p web -t minor -s "New checkout" -m labels=ui,payments -m risk=4
 ```
 
 ```gotemplate

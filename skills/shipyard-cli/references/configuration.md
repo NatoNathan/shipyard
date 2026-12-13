@@ -540,7 +540,7 @@ shipyard add --metadata author=dev@example.com --metadata issue=JIRA-123
 - Keys not in configuration are accepted and stored as strings (not rejected)
 - Required fields must be provided and non-empty
 - Values must match `allowedValues`, `pattern` (unanchored Go regex), length/range/item limits
-- `default` is not written to the consignment
+- `default` is written to the consignment when the field is left out (v0.8.1+; earlier versions dropped it)
 - Hand-edited consignments and `shipyard validate` are not checked
 
 ## History Configuration
