@@ -296,12 +296,13 @@ Shipyard uses Go templates for customizable output:
 
 ### Built-in Templates
 
-| Template | Builtins |
-|----------|----------|
-| `changelog` | `builtin:default`, `builtin:keepachangelog` |
-| `tagName` | `builtin:default` (`v1.2.3`), `builtin:go` (`pkg/v1.2.3`), `builtin:npm` (`pkg@1.2.3`), `builtin:go-annotated`, `builtin:detailed-annotated` |
-| `commitMessage` | `builtin:default`, `builtin:detailed` |
-| release notes (`release-notes --template`) | `builtin:default`, `builtin:grouped` |
+- **changelog**: `builtin:default`, `builtin:keepachangelog`
+- **tagName**: `builtin:default` (`v1.2.3`), `builtin:go` (`pkg/v1.2.3`), `builtin:npm` (`pkg@1.2.3`), `builtin:go-annotated`, `builtin:detailed-annotated`
+- **commitMessage**: `builtin:default`, `builtin:detailed`
+- **release notes** (`release-notes --template`): `builtin:default`, `builtin:grouped`
+
+<!-- test/contract checks every table row starting with a backticked word against `shipyard --help`,
+so only the command table may use that row shape. -->
 
 What is actually read today:
 - `tagName`: global and per package, `source` or `inline`.
