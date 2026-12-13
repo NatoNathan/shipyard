@@ -101,7 +101,11 @@ packages:
 | `name` | Yes | Unique package identifier |
 | `path` | Yes | Path to package root (relative to repo root) |
 | `ecosystem` | No | Package ecosystem (auto-detected if omitted) |
-| `versionFiles` | No | Files to update with version (auto-detected) |
+| `versionFiles` | No | `[tag-only]` reads the version from git tags and writes no files |
+| `extraFiles` | No | Extra files to rewrite with the version (any ecosystem, write-only) |
+| `initialVersion` | No | Version used by tag-based packages before their first tag (default `0.0.0`) |
+| `docker` | No | Docker settings (ecosystem `docker` only) |
+| `custom` | No | Custom settings (ecosystem `custom` only) |
 | `dependencies` | No | Other packages this depends on |
 | `templates` | No | Package-specific template overrides |
 
@@ -115,10 +119,13 @@ packages:
 | `helm` | `Chart.yaml` | Helm charts |
 | `cargo` | `Cargo.toml` | Rust crates |
 | `deno` | `deno.json` | Deno modules |
+| `docker` | `Dockerfile` / `Containerfile` | Container images (file or git tags) |
+| `terraform` | none (git tags) | Terraform modules; `opentofu` is an alias |
+| `custom` | regex-located files | Anything else (file or git tags) |
 
 #### Tag-Only Mode
 
-For packages that don't need version files updated (e.g., Go modules):
+Any ecosystem can read its version from git tags instead of files:
 
 ```yaml
 packages:
@@ -127,6 +134,99 @@ packages:
     ecosystem: go
     versionFiles:
       - tag-only
+```
+
+The current version is the highest tag that matches the package's tag template
+(`tagName`). Shipyard renders the template with a placeholder version and keeps
+the text around it, so `{{ .Package }}/v{{ .Version }}` matches `my-lib/v1.2.3`.
+
+- If a version file still exists and disagrees with the latest tag, the command fails
+  and shows both, rather than silently picking one.
+- With no matching tag yet, an existing version file is used, else `initialVersion`.
+- In a repo with more than one package, two packages can't share a tag pattern:
+  the shared `builtin:default` (`v{{ .Version }}`) is refused for tag-based packages.
+  Give them a per-package `tagName`.
+- CI checkouts must fetch tags (`actions/checkout` with `fetch-depth: 0`), or every
+  tag-based package reads as `initialVersion`.
+
+#### Docker
+
+```yaml
+packages:
+  - name: api-image
+    path: services/api
+    ecosystem: docker
+    docker:
+      dockerfile: Dockerfile     # default; falls back to Containerfile
+      versionArg: VERSION        # rewrite ARG VERSION=1.2.3 (default: don't touch ARGs)
+      ociLabel: true             # org.opencontainers.image.version; omit = update if present
+      imageTags: ["{{ .Version }}", "{{ .Major }}.{{ .Minor }}", "{{ .Major }}", "latest"]
+    templates:
+      tagName:
+        inline: "{{ .Package }}/v{{ .Version }}"
+```
+
+The version is read from every configured location in the Dockerfile (they must
+agree); only literal versions count, so `LABEL ...version=$VERSION` is ignored.
+If the Dockerfile holds no version, the image is tag-only. Shipyard never builds
+or pushes images: `shipyard tags api-image --image ghcr.io/acme/api` prints the
+tags for your build step. Prereleases only get their full version tag, and `+`
+build metadata becomes `-` because image tags can't contain `+`.
+
+#### Terraform / OpenTofu
+
+```yaml
+packages:
+  - name: vpc
+    path: modules/vpc
+    ecosystem: terraform   # or opentofu
+    templates:
+      tagName:
+        inline: "vpc-v{{ .Version }}"
+```
+
+Modules have no version file; registries read git tags, so this ecosystem is
+always tag-based. The public Terraform and OpenTofu registries need one module per
+repository with `vX.Y.Z` tags. HCP Terraform / Terraform Enterprise support
+monorepo modules with a tag prefix such as `vpc-`, matching the template above.
+
+#### Custom
+
+```yaml
+packages:
+  - name: android
+    path: apps/android
+    ecosystem: custom
+    custom:
+      files:
+        - path: VERSION                    # no pattern: whole file, trimmed
+        - path: app/build.gradle.kts
+          pattern: 'versionName = "(?P<version>[^"]+)"'
+        - path: app/build.gradle.kts
+          pattern: 'versionCode = (?P<version>\d+)'
+          format: '{{ .Major }}{{ printf "%02d%02d" .Minor .Patch }}'
+```
+
+- `pattern` is a Go (RE2) regex with a named group `version`, checked at load time.
+- Files without `format` are read and must all agree. Files with `format` are write-only;
+  `format` templates get `.Version`, `.Major`, `.Minor`, `.Patch`, `.Prerelease`, `.Build`.
+- A pattern must match exactly once unless `replace: all` is set; zero matches is an error.
+- Paths are relative to the package, must stay inside the repository, and can't be symlinks.
+- With no `files`, the version comes from git tags.
+
+#### Extra Files
+
+Any package can rewrite more files with its own version. The ecosystem's own file
+stays the source of truth; extra files are write-only:
+
+```yaml
+packages:
+  - name: api
+    path: services/api
+    ecosystem: npm
+    extraFiles:
+      - path: openapi.yaml
+        pattern: '(?m)^  version: (?P<version>\S+)$'
 ```
 
 #### Dependencies

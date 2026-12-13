@@ -70,6 +70,7 @@ ship's logs of your journey.`,
 	rootCmd.AddCommand(commands.NewUpgradeCommand(versionInfo))
 	rootCmd.AddCommand(commands.NewRemoveCommand())
 	rootCmd.AddCommand(commands.NewValidateCommand())
+	rootCmd.AddCommand(commands.NewTagsCommand())
 
 	configCmd := &cobra.Command{Use: "config {show}", Aliases: []string{"cfg"}, Short: "Review the ship's standing orders"}
 	configCmd.AddCommand(commands.NewConfigShowCommand())

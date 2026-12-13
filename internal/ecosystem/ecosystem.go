@@ -16,6 +16,11 @@ type Handler interface {
 type HandlerContext struct {
 	AllVersions   map[string]semver.Version // All package versions (new versions after bumps)
 	PackageConfig *config.Package           // Full package configuration
+
+	// TagVersion returns the highest version found in this package's git tags.
+	// found is false when no tag matches. Nil when tags can't be consulted
+	// (handlers that need it then return an error from ReadVersion).
+	TagVersion func() (v semver.Version, found bool, err error)
 }
 
 // HandlerWithContext is an optional interface for handlers that need additional context

@@ -14,6 +14,14 @@ const (
 	EcosystemHelm   = "helm"
 	EcosystemCargo  = "cargo"
 	EcosystemDeno   = "deno"
+	// EcosystemDocker versions a container image built from a Dockerfile
+	EcosystemDocker = "docker"
+	// EcosystemTerraform versions a Terraform module (tag-only)
+	EcosystemTerraform = "terraform"
+	// EcosystemOpenTofu is an alias of EcosystemTerraform
+	EcosystemOpenTofu = "opentofu"
+	// EcosystemCustom versions files located by user-supplied regex patterns
+	EcosystemCustom = "custom"
 )
 
 // Config represents the project-specific settings
@@ -198,6 +206,16 @@ type Package struct {
 	Dependencies []Dependency           `yaml:"dependencies,omitempty"`
 	Templates    *TemplateConfig        `yaml:"templates,omitempty"`
 	Options      map[string]interface{} `yaml:"options,omitempty"`
+
+	// ExtraFiles are additional files whose version is rewritten on every bump.
+	// Valid for every ecosystem; they are write-only and never the source of truth.
+	ExtraFiles []VersionFile `yaml:"extraFiles,omitempty" mapstructure:"extraFiles"`
+	// InitialVersion is used when a tag-based package has no matching tags yet (default 0.0.0)
+	InitialVersion string `yaml:"initialVersion,omitempty" mapstructure:"initialVersion"`
+	// Docker holds settings for the docker ecosystem
+	Docker *DockerOptions `yaml:"docker,omitempty" mapstructure:"docker"`
+	// Custom holds settings for the custom ecosystem
+	Custom *CustomOptions `yaml:"custom,omitempty" mapstructure:"custom"`
 }
 
 // IsTagOnly returns true if this package uses tag-only versioning (no file updates)
@@ -277,7 +295,7 @@ func (p *Package) Validate() error {
 	if p.Path == "" {
 		return fmt.Errorf("package path is required")
 	}
-	return nil
+	return p.validateEcosystemSettings()
 }
 
 // ValidateOptions validates package options against the configuration

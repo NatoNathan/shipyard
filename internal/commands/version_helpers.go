@@ -21,11 +21,7 @@ func GetEcosystemHandlerWithContext(pkg config.Package, pkgPath string, ctx *eco
 
 	switch pkg.Ecosystem {
 	case config.EcosystemGo:
-		if pkg.IsTagOnly() {
-			handler = ecosystem.NewGoEcosystemWithOptions(pkgPath, &ecosystem.GoEcosystemOptions{TagOnly: true})
-		} else {
-			handler = ecosystem.NewGoEcosystem(pkgPath)
-		}
+		handler = ecosystem.NewGoEcosystem(pkgPath)
 	case config.EcosystemNPM:
 		handler = ecosystem.NewNPMEcosystem(pkgPath)
 	case config.EcosystemPython:
@@ -36,6 +32,12 @@ func GetEcosystemHandlerWithContext(pkg config.Package, pkgPath string, ctx *eco
 		handler = ecosystem.NewCargoEcosystem(pkgPath)
 	case config.EcosystemDeno:
 		handler = ecosystem.NewDenoEcosystem(pkgPath)
+	case config.EcosystemDocker:
+		handler = ecosystem.NewDockerEcosystem(pkgPath, pkg.GetDockerOptions())
+	case config.EcosystemTerraform, config.EcosystemOpenTofu:
+		handler = ecosystem.NewTerraformEcosystem(pkgPath)
+	case config.EcosystemCustom:
+		handler = ecosystem.NewCustomEcosystem(pkgPath, pkg.Custom)
 	default:
 		return nil, fmt.Errorf("unsupported ecosystem: %s", pkg.Ecosystem)
 	}
@@ -47,15 +49,31 @@ func GetEcosystemHandlerWithContext(pkg config.Package, pkgPath string, ctx *eco
 		}
 	}
 
-	return handler, nil
+	// tag-only works for every ecosystem: version from git tags, no file writes
+	if pkg.IsTagOnly() {
+		handler = ecosystem.TagOnly(handler, ctx)
+	}
+
+	return ecosystem.WithExtraFiles(handler, pkgPath, pkg.ExtraFiles), nil
 }
 
 // ReadAllCurrentVersions reads current versions for all configured packages
 func ReadAllCurrentVersions(projectPath string, cfg *config.Config) (map[string]semver.Version, error) {
+	return readCurrentVersions(projectPath, cfg, cfg.Packages)
+}
+
+// readCurrentVersions reads current versions for the given packages of cfg.
+// Packages that read from git tags are checked against all of cfg's packages.
+func readCurrentVersions(projectPath string, cfg *config.Config, packages []config.Package) (map[string]semver.Version, error) {
 	versions := make(map[string]semver.Version)
-	for _, pkg := range cfg.Packages {
+	tagSource := newTagVersionSource(projectPath, cfg)
+	for _, pkg := range packages {
 		pkgPath := filepath.Join(projectPath, pkg.Path)
-		handler, err := GetEcosystemHandler(pkg, pkgPath)
+		pkg := pkg
+		handler, err := GetEcosystemHandlerWithContext(pkg, pkgPath, &ecosystem.HandlerContext{
+			PackageConfig: &pkg,
+			TagVersion:    tagSource(pkg),
+		})
 		if err != nil {
 			return nil, err
 		}

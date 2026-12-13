@@ -207,7 +207,12 @@ func generateConfiguration(projectPath string, options InitOptions) (*config.Con
 
 	// Interactive mode (default) - prompt for repo type and packages
 	if !options.Yes {
-		return generateInteractiveConfig(cfg, detectedPackages, projectPath)
+		cfg, err = generateInteractiveConfig(cfg, detectedPackages, projectPath)
+		if err != nil {
+			return nil, err
+		}
+		applyTagOnlyTagDefaults(cfg)
+		return cfg, nil
 	}
 
 	// Non-interactive mode (--yes flag) - use auto-detection
@@ -225,7 +230,38 @@ func generateConfiguration(projectPath string, options InitOptions) (*config.Con
 		cfg.Packages = append(cfg.Packages, defaultPkg)
 	}
 
+	applyTagOnlyTagDefaults(cfg)
 	return cfg, nil
+}
+
+// applyTagOnlyTagDefaults gives docker and terraform packages in a
+// multi-package config their own tag template. They read their version from
+// git tags, which only works when each package's tags are distinguishable;
+// the global builtin:default (v{{ .Version }}) is shared by every package.
+func applyTagOnlyTagDefaults(cfg *config.Config) {
+	if len(cfg.Packages) < 2 {
+		return
+	}
+	for i := range cfg.Packages {
+		pkg := &cfg.Packages[i]
+		if pkg.Templates != nil && pkg.Templates.TagName != nil {
+			continue
+		}
+		var inline string
+		switch {
+		case config.IsTerraform(pkg.Ecosystem):
+			// HCP Terraform / TFE monorepo modules use a "<prefix>-v1.2.3" tag prefix
+			inline = "{{ .Package }}-v{{ .Version }}"
+		case pkg.Ecosystem == config.EcosystemDocker:
+			inline = "{{ .Package }}/v{{ .Version }}"
+		default:
+			continue
+		}
+		if pkg.Templates == nil {
+			pkg.Templates = &config.TemplateConfig{}
+		}
+		pkg.Templates.TagName = &config.TemplateSource{Inline: inline}
+	}
 }
 
 // generateInteractiveConfig prompts user for all configuration options
