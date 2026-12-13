@@ -8,6 +8,7 @@ import (
 
 	"github.com/NatoNathan/shipyard/internal/config"
 	"github.com/NatoNathan/shipyard/internal/consignment"
+	"github.com/NatoNathan/shipyard/internal/ecosystem"
 	shipyarderrors "github.com/NatoNathan/shipyard/internal/errors"
 	"github.com/NatoNathan/shipyard/internal/git"
 	"github.com/NatoNathan/shipyard/internal/graph"
@@ -122,11 +123,7 @@ func runPrereleaseWithDir(projectPath string, opts *PrereleaseCommandOptions) er
 	// 2. Read consignments
 	consignmentsDir := filepath.Join(projectPath, cfg.Consignments.Path)
 	var consignments []*consignment.Consignment
-	if len(opts.Packages) > 0 {
-		consignments, err = consignment.ReadAllConsignmentsFiltered(consignmentsDir, opts.Packages)
-	} else {
-		consignments, err = consignment.ReadAllConsignments(consignmentsDir)
-	}
+	consignments, err = consignment.ReadPendingConsignments(consignmentsDir, opts.Packages)
 	if err != nil {
 		return fmt.Errorf("failed to read consignments: %w", err)
 	}
@@ -290,14 +287,40 @@ func runPrereleaseWithDir(projectPath string, opts *PrereleaseCommandOptions) er
 		return nil
 	}
 
+	if !opts.NoCommit && !opts.NoTag {
+		tagByPackage := make(map[string]string, len(results))
+		for _, r := range results {
+			tagByPackage[r.pkg] = r.tagName
+		}
+		if err := checkDistinctTags(tagByPackage); err != nil {
+			return err
+		}
+	}
+
+	// Refuse to start if unrelated changes are staged: they would end up in
+	// the release commit.
+	if !opts.NoCommit {
+		if err := git.EnsureNothingStaged(projectPath); err != nil {
+			return err
+		}
+	}
+
 	// 6. Update ecosystem version files
+	updatedVersions := make(map[string]semver.Version, len(results))
+	for _, r := range results {
+		updatedVersions[r.pkg] = r.newVersion
+	}
+	allVersions := mergeVersions(currentVersions, updatedVersions)
 	for _, r := range results {
 		pkg, ok := cfg.GetPackage(r.pkg)
 		if !ok {
 			return fmt.Errorf("package %s not found in configuration", r.pkg)
 		}
 		pkgPath := filepath.Join(projectPath, pkg.Path)
-		handler, err := GetEcosystemHandler(pkg, pkgPath)
+		handler, err := GetEcosystemHandlerWithContext(pkg, pkgPath, &ecosystem.HandlerContext{
+			AllVersions:   allVersions,
+			PackageConfig: &pkg,
+		})
 		if err != nil {
 			return err
 		}

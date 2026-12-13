@@ -165,6 +165,15 @@ func initializeDirectories(projectPath string) error {
 		return fmt.Errorf("failed to create consignments directory: %w", err)
 	}
 
+	// history.json and prerelease.yml are guarded by sibling .lock files that
+	// should never be committed.
+	gitignorePath := filepath.Join(shipyardDir, ".gitignore")
+	if !fileutil.PathExists(gitignorePath) {
+		if err := fileutil.WriteFile(gitignorePath, []byte("*.lock\n"), 0644); err != nil {
+			return fmt.Errorf("failed to write .shipyard/.gitignore: %w", err)
+		}
+	}
+
 	return nil
 }
 

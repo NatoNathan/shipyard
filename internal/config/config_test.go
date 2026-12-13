@@ -1,9 +1,12 @@
 package config
 
 import (
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestConfig_Validate(t *testing.T) {
@@ -459,4 +462,27 @@ func TestPackage_Validate_PathMustStayInProject(t *testing.T) {
 			assert.Error(t, pkg.Validate(), "path %q should be rejected", p)
 		})
 	}
+}
+
+// Regression: viper lowercases map keys, so options.appDependency arrived as
+// "appdependency" and the Helm option was silently ignored.
+func TestGetHelmOptions_FromYAMLFile(t *testing.T) {
+	dir := t.TempDir()
+	require.NoError(t, os.MkdirAll(filepath.Join(dir, ".shipyard"), 0755))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, ".shipyard", "shipyard.yaml"), []byte(`packages:
+  - name: chart
+    path: ./chart
+    ecosystem: helm
+    options:
+      appDependency: api
+  - name: api
+    path: ./api
+    ecosystem: go
+`), 0644))
+
+	cfg, err := LoadFromDir(dir)
+	require.NoError(t, err)
+	chart, ok := cfg.GetPackage("chart")
+	require.True(t, ok)
+	assert.Equal(t, "api", chart.GetHelmOptions().AppDependency)
 }
