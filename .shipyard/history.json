@@ -233,5 +233,18 @@
         "changeType": "patch"
       }
     ]
+  },
+  {
+    "version": "0.7.5",
+    "package": "shipyard",
+    "tag": "v0.7.5",
+    "timestamp": "2026-12-13T13:55:58.062762887Z",
+    "consignments": [
+      {
+        "id": "20261213-134546-3jdoeh",
+        "summary": "Harden the release pipeline: pin release container images by digest, reject malformed release versions, and stop passing the version through a shell when uploading release assets.",
+        "changeType": "patch"
+      }
+    ]
   }
 ]

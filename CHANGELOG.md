@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.7.5] - 2026-12-13
+**Package**: shipyard
+
+### Bug Fixes
+- Harden the release pipeline: pin release container images by digest, reject malformed release versions, and stop passing the version through a shell when uploading release assets.
+
 ## [0.7.4] - 2026-12-13
 **Package**: shipyard
 
