@@ -57,7 +57,7 @@ func (m *Shipyard) createArchive(
 
 	// Use alpine container with tar/gzip/zip
 	archiver := dag.Container().
-		From("alpine:latest").
+		From(AlpineImage).
 		WithExec([]string{"apk", "add", "--no-cache", "tar", "gzip", "zip"}).
 		WithMountedDirectory("/artifacts", buildArtifacts).
 		WithWorkdir("/work")
@@ -99,7 +99,7 @@ func archiveFilename(platform Platform, version string) string {
 func calculateChecksum(ctx context.Context, file *dagger.File, filename string) (string, error) {
 	// Use sha256sum in a container to calculate checksum of binary file correctly
 	output, err := dag.Container().
-		From("alpine:latest").
+		From(AlpineImage).
 		WithMountedFile("/file", file).
 		WithExec([]string{"sha256sum", "/file"}).
 		Stdout(ctx)

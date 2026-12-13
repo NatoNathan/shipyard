@@ -26,15 +26,24 @@ func (m *Shipyard) PublishGitHub(
 
 	// Container with GitHub CLI
 	gh := dag.Container().
-		From("alpine:latest").
+		From(AlpineImage).
 		WithExec([]string{"apk", "add", "--no-cache", "github-cli"}).
 		WithSecretVariable("GITHUB_TOKEN", githubToken).
 		WithMountedDirectory("/artifacts", artifacts).
 		WithWorkdir("/artifacts")
 
+	// List artifacts in Go and pass them as arguments, so neither the version
+	// nor a filename is ever interpreted by a shell.
+	files, err := artifacts.Entries(ctx)
+	if err != nil {
+		return fmt.Errorf("failed to list release artifacts: %w", err)
+	}
+	uploadArgs := append([]string{"gh", "release", "upload", version}, files...)
+	uploadArgs = append(uploadArgs, "--repo", repo)
+
 	// Create draft release with all artifacts
 	fmt.Printf("Creating GitHub release %s...\n", version)
-	_, err := gh.
+	_, err = gh.
 		WithExec([]string{
 			"gh", "release", "create", version,
 			"--repo", repo,
@@ -42,10 +51,7 @@ func (m *Shipyard) PublishGitHub(
 			"--title", version,
 			"--notes", "Release notes will be generated...",
 		}).
-		WithExec([]string{
-			"sh", "-c",
-			"gh release upload " + version + " * --repo " + repo,
-		}).
+		WithExec(uploadArgs).
 		Sync(ctx)
 
 	if err != nil {
@@ -99,7 +105,7 @@ func (m *Shipyard) generateReleaseNotes(
 	}
 
 	notes, err := dag.Container().
-		From("alpine:latest").
+		From(AlpineImage).
 		WithMountedDirectory("/artifacts", artifacts).
 		WithMountedDirectory("/work", source).
 		WithWorkdir("/work").
@@ -138,7 +144,7 @@ func (m *Shipyard) PublishHomebrew(
 	// Update tap repository
 	fmt.Printf("Updating Homebrew tap...\n")
 	git := dag.Container().
-		From("alpine/git:latest").
+		From(GitImage).
 		WithExec([]string{"apk", "add", "--no-cache", "ruby"}).
 		WithSecretVariable("GITHUB_TOKEN", githubToken).
 		WithWorkdir("/work").
@@ -263,7 +269,7 @@ func (m *Shipyard) PublishNPM(
 	// Publish to npm via OIDC trusted publishing
 	fmt.Printf("Publishing to npm...\n")
 	publisher := dag.Container().
-		From("node:24-alpine").
+		From(NodeImage).
 		WithEnvVariable("ACTIONS_ID_TOKEN_REQUEST_URL", oidcTokenUrl).
 		WithEnvVariable("GITHUB_ACTIONS", "true").
 		WithEnvVariable("NPM_CONFIG_PROVENANCE", "true").
@@ -552,7 +558,7 @@ func (m *Shipyard) buildDockerImageWithPlatform(
 	versionNum := strings.TrimPrefix(version, "v")
 
 	return dag.Container(dagger.ContainerOpts{Platform: platform}).
-		From("alpine:latest").
+		From(AlpineImage).
 		WithFile("/usr/local/bin/shipyard", buildArtifacts.File(binaryPath)).
 		WithExec([]string{"chmod", "+x", "/usr/local/bin/shipyard"}).
 		WithEntrypoint([]string{"shipyard"}).

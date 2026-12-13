@@ -9,8 +9,21 @@ import (
 	"context"
 	"dagger/shipyard/internal/dagger"
 	"fmt"
+	"regexp"
 	"sync"
 )
+
+// releaseVersionPattern is the shape of a release tag. The version ends up in
+// shell commands, the npm install script and the Homebrew formula, so anything
+// else (Git allows `$`, `;`, quotes and backticks in tag names) is rejected.
+var releaseVersionPattern = regexp.MustCompile(`^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$`)
+
+func validateReleaseVersion(version string) error {
+	if !releaseVersionPattern.MatchString(version) {
+		return fmt.Errorf("invalid release version %q: expected vMAJOR.MINOR.PATCH", version)
+	}
+	return nil
+}
 
 type Shipyard struct{}
 
@@ -40,6 +53,9 @@ func (m *Shipyard) Release(
 	if dockerToken == nil {
 		dockerToken = githubToken
 	}
+	if err := validateReleaseVersion(version); err != nil {
+		return err
+	}
 	if npmOidcTokenUrl == "" {
 		return fmt.Errorf("npm OIDC token request URL is required")
 	}
@@ -49,7 +65,7 @@ func (m *Shipyard) Release(
 
 	// Get commit SHA from git
 	commit, err := dag.Container().
-		From("alpine/git:latest").
+		From(GitImage).
 		WithMountedDirectory("/src", source).
 		WithWorkdir("/src").
 		WithExec([]string{"git", "rev-parse", "HEAD"}).
