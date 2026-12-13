@@ -109,6 +109,10 @@ func (m *Shipyard) Release(
 	// attestations generated for them match what users download.
 	// +optional
 	dist *dagger.Directory,
+	// File of KEY=VALUE lines with the GitHub Actions run context, used by
+	// npm to build its provenance statement.
+	// +optional
+	githubEnv *dagger.File,
 ) error {
 	// Use GitHub token for Docker if not provided
 	if dockerToken == nil {
@@ -170,7 +174,7 @@ func (m *Shipyard) Release(
 	wg.Add(1)
 	go func() {
 		defer wg.Done()
-		if err := m.PublishNPM(ctx, packageArtifacts, version, npmOidcTokenUrl, npmOidcToken); err != nil {
+		if err := m.PublishNPM(ctx, packageArtifacts, version, npmOidcTokenUrl, npmOidcToken, githubEnv); err != nil {
 			errors <- fmt.Errorf("npm: %w", err)
 		}
 	}()
