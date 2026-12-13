@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.8.1] - 2026-12-13
+**Package**: shipyard
+
+### Bug Fixes
+- Write metadata field defaults into consignments, and keep commas in --metadata values (lists and JSON maps no longer need CSV quoting)
+
 ## [0.8.0] - 2026-12-13
 **Package**: shipyard
 

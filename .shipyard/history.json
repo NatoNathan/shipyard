@@ -290,5 +290,18 @@
         "changeType": "patch"
       }
     ]
+  },
+  {
+    "version": "0.8.1",
+    "package": "shipyard",
+    "tag": "v0.8.1",
+    "timestamp": "2026-12-13T14:59:33.670946965Z",
+    "consignments": [
+      {
+        "id": "20261213-145303-g54jsc",
+        "summary": "Write metadata field defaults into consignments, and keep commas in --metadata values (lists and JSON maps no longer need CSV quoting)",
+        "changeType": "patch"
+      }
+    ]
   }
 ]
