@@ -111,6 +111,7 @@ func runInit(projectPath string, options InitOptions) error {
 	if err != nil {
 		return fmt.Errorf("failed to generate configuration: %w", err)
 	}
+	applyMonorepoTagDefault(cfg)
 
 	// Step 5: Write configuration file
 	if err := config.WriteConfig(cfg, configPath); err != nil {
@@ -166,6 +167,24 @@ func initializeDirectories(projectPath string) error {
 	}
 
 	return nil
+}
+
+// monorepoTagTemplate names the package in each tag. The plain "v{{ .Version }}"
+// default gives two packages at the same version the same tag, so a monorepo
+// needs this instead.
+const monorepoTagTemplate = "{{ .Package }}/v{{ .Version }}"
+
+// applyMonorepoTagDefault switches the default tag template to a per-package one
+// when the config has more than one package and the tag template is still the
+// single-package default.
+func applyMonorepoTagDefault(cfg *config.Config) {
+	if len(cfg.Packages) < 2 {
+		return
+	}
+	tag := cfg.Templates.TagName
+	if tag == nil || (tag.Inline == "" && (tag.Source == "" || tag.Source == "builtin:default")) {
+		cfg.Templates.TagName = &config.TemplateSource{Inline: monorepoTagTemplate}
+	}
 }
 
 // generateConfiguration creates a configuration based on detected packages

@@ -235,28 +235,34 @@ func MustParse(s string) Version {
 // Bump returns a new version with the specified change type applied.
 // The returned version always has an empty PreRelease (clean bump).
 // changeType should be one of: "patch", "minor", "major"
+//
+// A pre-release already sits in front of its target release, so bumping one
+// releases that target when it is large enough for the change instead of
+// skipping past it (same rule as npm's semver.inc):
+//
+//	1.1.0-rc.1 + patch -> 1.1.0
+//	1.1.0-rc.1 + minor -> 1.1.0
+//	1.1.0-rc.1 + major -> 2.0.0
+//	1.1.1-rc.1 + minor -> 1.2.0
 func (v Version) Bump(changeType string) (Version, error) {
-	// Bump is always based on the base version (without pre-release)
 	base := v.BaseVersion()
+	pre := v.IsPreRelease()
 	switch changeType {
 	case "patch":
-		return Version{
-			Major: base.Major,
-			Minor: base.Minor,
-			Patch: base.Patch + 1,
-		}, nil
+		if pre {
+			return base, nil
+		}
+		return Version{Major: base.Major, Minor: base.Minor, Patch: base.Patch + 1}, nil
 	case "minor":
-		return Version{
-			Major: base.Major,
-			Minor: base.Minor + 1,
-			Patch: 0,
-		}, nil
+		if pre && base.Patch == 0 {
+			return base, nil
+		}
+		return Version{Major: base.Major, Minor: base.Minor + 1}, nil
 	case "major":
-		return Version{
-			Major: base.Major + 1,
-			Minor: 0,
-			Patch: 0,
-		}, nil
+		if pre && base.Minor == 0 && base.Patch == 0 {
+			return base, nil
+		}
+		return Version{Major: base.Major + 1}, nil
 	default:
 		return Version{}, fmt.Errorf("invalid change type: %s (must be patch, minor, or major)", changeType)
 	}
