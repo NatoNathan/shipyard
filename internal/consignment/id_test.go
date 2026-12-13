@@ -2,6 +2,7 @@ package consignment
 
 import (
 	"regexp"
+	"strings"
 	"testing"
 	"time"
 
@@ -96,4 +97,44 @@ func TestGenerateID_Consistency(t *testing.T) {
 
 	// But random components should be different
 	assert.NotEqual(t, id1[16:22], id2[16:22], "Random components should be different")
+}
+
+func TestValidateID(t *testing.T) {
+	valid := []string{
+		"20260130-143022-a1b2c3",
+		"test",
+		"my_change.v2",
+		"A1",
+	}
+	for _, id := range valid {
+		t.Run("valid/"+id, func(t *testing.T) {
+			assert.NoError(t, ValidateID(id))
+		})
+	}
+
+	invalid := []string{
+		"",
+		"../../README",
+		"..",
+		"a/b",
+		`a\b`,
+		"/etc/passwd",
+		".hidden",
+		"-flag",
+		"foo..bar",
+		"has space",
+		"nul\x00byte",
+		strings.Repeat("a", 129),
+	}
+	for _, id := range invalid {
+		t.Run("invalid", func(t *testing.T) {
+			assert.Error(t, ValidateID(id), "ID %q should be rejected", id)
+		})
+	}
+}
+
+func TestGenerateID_PassesValidation(t *testing.T) {
+	id, err := GenerateID(time.Now())
+	require.NoError(t, err)
+	assert.NoError(t, ValidateID(id))
 }

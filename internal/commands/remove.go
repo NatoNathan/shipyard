@@ -109,6 +109,9 @@ func runRemoveWithDir(projectPath string, opts *RemoveCommandOptions) error {
 		}
 	} else {
 		for _, id := range opts.IDs {
+			if err := consignment.ValidateID(id); err != nil {
+				return err
+			}
 			filePath := filepath.Join(consignmentsDir, id+".md")
 			if _, err := os.Stat(filePath); os.IsNotExist(err) {
 				return fmt.Errorf("consignment not found: %s", id)
