@@ -38,8 +38,8 @@ npx skills add NatoNathan/shipyard --skill shipyard-cli -a <agent>
 | Cursor | `cursor` | `.agents/skills/` | `~/.cursor/skills/` |
 | Gemini CLI | `gemini-cli` | `.agents/skills/` | `~/.gemini/skills/` |
 
-Pass `-a` more than once to install for several agents. Codex, Copilot, OpenCode, Cursor and Gemini
-CLI all read `.agents/skills/`, so a single project install covers all of them.
+Pass `-a` more than once to install for several agents. Codex, Copilot, OpenCode and Cursor all
+document `.agents/skills/` as a project folder, so one project install covers all four.
 
 ## Native installers
 
