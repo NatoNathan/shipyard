@@ -10,6 +10,11 @@
 #
 # Documentation: https://shipyard.tamez.dev/docs/config
 # Template Reference: https://shipyard.tamez.dev/docs/templates
+#
+# NOTE: `shipyard version` reads the changelog template from `source:` only; an
+# `inline:` changelog is ignored today. To use the template below, save it as
+# .shipyard/templates/changelog.tmpl and set `changelog: {source: .shipyard/templates/changelog.tmpl}`,
+# or use the built-in `source: builtin:keepachangelog`.
 
 packages:
   - name: "app"
@@ -20,40 +25,43 @@ packages:
 templates:
   # Keep a Changelog format
   # See: https://keepachangelog.com/en/1.0.0/
-  changelog: |
-    # Changelog
+  changelog:
+    inline: |
+      # Changelog
 
-    All notable changes to this project will be documented in this file.
+      All notable changes to this project will be documented in this file.
 
-    The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
-    and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+      The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
+      and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-    ## [{{.Version}}] - {{.Date | date "2006-01-02"}}
+      ## [{{.Version}}] - {{.Date | date "2006-01-02"}}
 
-    {{range .Consignments}}
-    ### {{.ChangeType | title}}
+      {{range .Consignments}}
+      ### {{.ChangeType | title}}
 
-    - {{.Summary}}
+      - {{.Summary}}
 
-    {{end}}
+      {{end}}
 
-    [{{.Version}}]: https://github.com/your-org/your-repo/compare/v{{.PreviousVersion}}...v{{.Version}}
+      [{{.Version}}]: https://github.com/your-org/your-repo/compare/v{{.PreviousVersion}}...v{{.Version}}
 
   # Simple semver tag
-  tagName: "v{{.Version}}"
+  tagName:
+    inline: "v{{.Version}}"
 
   # Release notes with links
-  releaseNotes: |
-    # Release [{{.Version}}] - {{.Date | date "2006-01-02"}}
+  releaseNotes:
+    inline: |
+      # Release [{{.Version}}] - {{.Date | date "2006-01-02"}}
 
-    {{range .Consignments}}
-    ## {{.ChangeType | title}}
+      {{range .Consignments}}
+      ## {{.ChangeType | title}}
 
-    - {{.Summary}}
+      - {{.Summary}}
 
-    {{end}}
+      {{end}}
 
-    **Full Changelog**: https://github.com/your-org/your-repo/compare/v{{.PreviousVersion}}...v{{.Version}}
+      **Full Changelog**: https://github.com/your-org/your-repo/compare/v{{.PreviousVersion}}...v{{.Version}}
 
 # ==============================================================================
 # Template Variables Available:

@@ -45,7 +45,10 @@ shipyard init --force
 
 ### `--remote <url>`, `-r`
 
-Extend from a remote configuration URL.
+Write an `extends` entry for a remote configuration URL.
+
+> **Not implemented yet:** `extends` is saved to the config but never fetched or merged, so this flag
+> currently has no effect on how Shipyard behaves. See [`extends`](../configuration.md#extends).
 
 ```bash
 shipyard init --remote https://example.com/shipyard-config.yaml
@@ -111,6 +114,7 @@ History file:           .shipyard/history.json
 | `.shipyard/shipyard.yaml` | Main configuration file |
 | `.shipyard/consignments/` | Directory for pending consignments |
 | `.shipyard/history.json` | Version history (empty array initially) |
+| `.shipyard/.gitignore` | Ignores the `*.lock` files that guard `history.json` and `prerelease.yml` |
 
 ## Exit Codes
 
@@ -149,6 +153,23 @@ packages:
     path: ./
     ecosystem: go
 ```
+
+### Tag Template
+
+With one package, `init` uses the default tag template, `v{{ .Version }}`.
+
+With more than one package, it writes a per-package template instead, because two packages at the
+same version would otherwise get the same tag:
+
+```yaml
+templates:
+  tagName:
+    inline: "{{ .Package }}/v{{ .Version }}"
+```
+
+A tag template you've already set (anything other than `builtin:default`) is kept. If you later add a
+second package to a single-package config by hand, change `tagName` yourself: `shipyard version`
+refuses to run when two packages would render the same tag.
 
 ## Related Commands
 

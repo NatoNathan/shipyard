@@ -48,40 +48,43 @@ packages:
 # Enforces consistent changelog and release formats across teams
 templates:
   # Standard changelog format for organization
-  changelog: |
-    # Changelog
+  changelog:
+    inline: |
+      # Changelog
 
-    ## Version {{.Version}}
+      ## Version {{.Version}}
 
-    Released: {{.Date | date "2006-01-02"}}
+      Released: {{.Date | date "2006-01-02"}}
 
-    {{range .Consignments}}
-    ### {{.ChangeType | upper}}{{if .Metadata.breaking}} [BREAKING]{{end}}
+      {{range .Consignments}}
+      ### {{.ChangeType | upper}}{{if .Metadata.breaking}} [BREAKING]{{end}}
 
-    {{.Summary}}
+      {{.Summary}}
 
-    - Author: {{.Metadata.author}}
-    {{if .Metadata.team}}- Team: {{.Metadata.team}}{{end}}
-    {{if .Metadata.issue}}- Reference: {{.Metadata.issue}}{{end}}
+      - Author: {{.Metadata.author}}
+      {{if .Metadata.team}}- Team: {{.Metadata.team}}{{end}}
+      {{if .Metadata.issue}}- Reference: {{.Metadata.issue}}{{end}}
 
-    {{end}}
+      {{end}}
 
   # Monorepo tag format
-  tagName: "{{.Package}}/v{{.Version}}"
+  tagName:
+    inline: "{{.Package}}/v{{.Version}}"
 
   # Standard release notes
-  releaseNotes: |
-    # {{.Package}} v{{.Version}}
+  releaseNotes:
+    inline: |
+      # {{.Package}} v{{.Version}}
 
-    {{range .Consignments}}
-    ## {{.ChangeType | upper}}{{if .Metadata.breaking}} - BREAKING CHANGE{{end}}
+      {{range .Consignments}}
+      ## {{.ChangeType | upper}}{{if .Metadata.breaking}} - BREAKING CHANGE{{end}}
 
-    {{.Summary}}
+      {{.Summary}}
 
-    *By {{.Metadata.author}}{{if .Metadata.team}} ({{.Metadata.team}} team){{end}}*
-    {{if .Metadata.issue}}*Reference: {{.Metadata.issue}}*{{end}}
+      *By {{.Metadata.author}}{{if .Metadata.team}} ({{.Metadata.team}} team){{end}}*
+      {{if .Metadata.issue}}*Reference: {{.Metadata.issue}}*{{end}}
 
-    {{end}}
+      {{end}}
 
 # Default Consignment Storage
 consignments:
@@ -172,7 +175,7 @@ history:
 #
 # 3. Test workflow:
 #    $ shipyard init
-#    $ shipyard add --summary "Test change" --bump patch \
+#    $ shipyard add --summary "Test change" --type patch \
 #      --metadata author="test@example.com"
 #    $ shipyard version
 #

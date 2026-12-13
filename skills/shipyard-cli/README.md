@@ -8,7 +8,7 @@ This skill teaches AI agents how to use Shipyard for semantic versioning and rel
 shipyard-cli/
 ├── SKILL.md                          # Core skill content (loaded when triggered)
 └── references/                       # Detailed documentation (loaded as needed)
-    ├── commands.md                   # Complete command reference (all 14 commands)
+    ├── commands.md                   # Command reference, generated from docs/reference
     ├── configuration.md              # shipyard.yaml deep dive
     ├── workflows.md                  # Common workflow patterns and CI/CD
     ├── templates.md                  # Template system documentation
@@ -31,7 +31,27 @@ Scripts are not included because:
 
 ## Installation
 
-This skill can be installed using the vercel-labs/skills protocol:
+### Claude Code plugin
+
+This repository is also a Claude Code plugin marketplace (`.claude-plugin/marketplace.json`) whose
+one plugin is this skill directory:
+
+```text
+/plugin install shipyard --marketplace NatoNathan/shipyard
+```
+
+On Claude Code versions before 2.1.275, add the marketplace first:
+
+```text
+/plugin marketplace add NatoNathan/shipyard
+/plugin install shipyard@shipyard
+```
+
+The skill then appears as `shipyard:shipyard-cli`. Its description costs about 100 tokens per
+session; the full SKILL.md (about 4k tokens) loads only when the skill is used, and the
+`references/` files only when Claude reads them.
+
+### Other agents (skills CLI)
 
 ```bash
 # Install to Claude Code
@@ -44,15 +64,15 @@ npx skills add NatoNathan/shipyard --agent claude-code --agent cursor
 npx skills add NatoNathan/shipyard --global
 ```
 
-Or use Shipyard's built-in skill command (once implemented):
+## Maintaining
+
+`references/commands.md` is generated from `docs/reference/*.md`. After changing a command page, run:
 
 ```bash
-# Install to Claude Code
-shipyard skill add NatoNathan/shipyard --agent claude-code
-
-# Install to multiple agents globally
-shipyard skill add NatoNathan/shipyard -g -a claude-code -a cursor
+just skill-docs
 ```
+
+Edit `SKILL.md` and the other references by hand, and keep them in step with `docs/`.
 
 ## Usage
 

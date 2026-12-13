@@ -14,44 +14,40 @@ packages:
   - name: string              # Required: Package identifier
     path: string              # Required: Path to package directory
     ecosystem: string         # Required: go, npm, python, helm, cargo, deno
-    versionFiles: []string    # Optional: Custom version file paths (or ["tag-only"] for git tags only)
+    versionFiles: []string    # Optional: ["tag-only"] to read/write no version file, git tags only
     options:                  # Optional: Ecosystem-specific options (map[string]interface{})
-      appDependency: string   # Helm only: Package name for appVersion sync
+      appDependency: string   # Helm only: package whose version becomes appVersion
     dependencies:             # Optional: Package dependencies
       - package: string       # Required: Dependency package name
-        strategy: string      # Required: linked, fixed
-    templates:                # Optional: Package-specific templates
-      changelog:
-        source: string
+        strategy: string      # Optional: linked (default) or fixed
+    templates:                # Optional: Package-specific templates (only tagName is read)
       tagName:
-        source: string
-      releaseNotes:
-        source: string
+        source: string        # or inline: string
 
 # Global templates
+# Each template is a map; a bare string fails to load.
 templates:
   changelog:
-    source: string            # Template source (builtin:*, path, URL)
-    inline: string            # Inline template (alternative to source)
+    source: string            # Template source (builtin:*, path, URL). inline is ignored
   tagName:
-    source: string
-  tagMessage:
-    source: string
-    inline: string
-  releaseNotes:
+    source: string            # or inline: string. Multi-line output makes an annotated tag
+  releaseNotes:               # Not read by any command yet
     source: string
     inline: string
   commitMessage:
-    source: string
-    inline: string
+    source: string            # inline is ignored
 
 # Consignment configuration
 consignments:
   path: string                # Default: .shipyard/consignments
-  metadataFields:             # Optional: Custom metadata fields
+
+# Custom metadata fields for consignments
+metadata:
+  fields:
     - name: string            # Required: Field name
       required: boolean       # Optional: Is field required
-      options: []string       # Optional: Allowed values
+      type: string            # Optional: string, int, list, map
+      allowedValues: []string # Optional: Allowed values
 
 # History configuration
 history:
@@ -94,7 +90,7 @@ packages:
 
 **Rules:**
 - Relative to repository root
-- No leading or trailing slashes
+- Must stay inside the repository: absolute paths and `..` escapes are rejected at load time
 - Must exist in filesystem
 
 #### ecosystem
@@ -121,22 +117,20 @@ packages:
 
 ### Optional Fields
 
-#### versionFile
+#### versionFiles
 
-Custom path to version file (overrides ecosystem defaults).
+Set `versionFiles: [tag-only]` for a package that has no version file and is versioned by git tags
+alone (common for Go libraries). Other values are not used to locate version files today; each
+ecosystem finds its own file in the package `path`.
 
 ```yaml
 packages:
-  - name: my-api
-    path: packages/api
+  - name: my-lib
+    path: ./
     ecosystem: go
-    versionFile: internal/version/version.go
+    versionFiles:
+      - tag-only
 ```
-
-**Use Cases:**
-- Non-standard version file location
-- Multiple packages sharing filesystem but different version files
-- Custom version file naming
 
 #### dependencies
 
@@ -152,8 +146,8 @@ packages:
     path: packages/sdk
     ecosystem: npm
     dependencies:
-      - name: api
-        type: linked
+      - package: api
+        strategy: linked
 ```
 
 **Dependency Types:**
@@ -161,21 +155,24 @@ packages:
 1. **linked** - Dependent version follows dependency version
    ```yaml
    dependencies:
-     - name: shared-lib
-       type: linked
+     - package: shared-lib
+       strategy: linked
    ```
    - When `shared-lib` gets minor bump, dependent gets minor bump
    - When `shared-lib` gets major bump, dependent gets major bump
    - Keeps versions synchronized
 
-2. **fixed** - Dependent uses exact dependency version, requires manual update
+2. **fixed** - No propagation
    ```yaml
    dependencies:
-     - name: shared-lib
-       type: fixed
+     - package: shared-lib
+       strategy: fixed
    ```
-   - When `shared-lib` changes, dependent gets patch bump
-   - Signals that dependency version needs review
+   - When `shared-lib` changes, the dependent is not bumped
+   - The dependent only bumps when it has a consignment of its own
+
+A package bumped only through propagation still gets a history entry, changelog section and tag,
+summarised as `Updated dependencies: shared-lib 1.3.0`.
 
 **Multiple Dependencies:**
 
@@ -185,12 +182,12 @@ packages:
     path: apps/web
     ecosystem: npm
     dependencies:
-      - name: api-client
-        type: linked
-      - name: ui-components
-        type: linked
-      - name: utils
-        type: fixed
+      - package: api-client
+        strategy: linked
+      - package: ui-components
+        strategy: linked
+      - package: utils
+        strategy: fixed
 ```
 
 **Rules:**
@@ -209,20 +206,24 @@ packages:
     ecosystem: go
     templates:
       tagName:
-        source: builtin:go        # v-prefixed tags
+        source: builtin:go        # go-cli/v1.2.3
 
   - name: npm-lib
     path: packages/lib
     ecosystem: npm
     templates:
       tagName:
-        source: builtin:npm       # package-prefixed tags
+        source: builtin:npm       # npm-lib@1.2.3
 ```
 
-**Precedence:**
+**Precedence (tagName only; other templates are global):**
 1. Package-specific templates (highest)
 2. Global templates
 3. Built-in defaults (lowest)
+
+In a repo with more than one package, every package must render a distinct tag. `shipyard version`
+fails otherwise, and `shipyard init` writes `tagName: {inline: "{{ .Package }}/v{{ .Version }}"}`
+for monorepos.
 
 #### options
 
@@ -308,10 +309,12 @@ templates:
 
 **Available Built-ins:**
 
-- `builtin:default` - Standard format
-- `builtin:grouped` - Grouped by change type
-- `builtin:go` - Go module style (v-prefixed tags)
-- `builtin:npm` - NPM style (package-prefixed tags)
+| Template | Builtins |
+|----------|----------|
+| `changelog` | `builtin:default`, `builtin:keepachangelog` |
+| `tagName` | `builtin:default` (`v1.2.3`), `builtin:go` (`pkg/v1.2.3`), `builtin:npm` (`pkg@1.2.3`), `builtin:go-annotated`, `builtin:detailed-annotated` |
+| `commitMessage` | `builtin:default`, `builtin:detailed` |
+| release notes (`release-notes --template`) | `builtin:default`, `builtin:grouped` |
 
 #### File Templates
 
@@ -357,6 +360,9 @@ templates:
 - Quick customization
 - No external file needed
 
+`inline` is only read for `tagName` today. `changelog` and `commitMessage` read `source` only, and
+`releaseNotes` is not read by any command yet.
+
 ### Template Types
 
 #### changelog
@@ -366,18 +372,19 @@ Generates CHANGELOG.md content.
 ```yaml
 templates:
   changelog:
-    source: builtin:grouped
+    source: builtin:keepachangelog
 ```
 
 **Template Data:**
 ```go
 {
-  Package: string
-  Version: string
-  Consignments: []Consignment
-  AllVersions: []HistoryEntry
+  Package: string            // package name
+  LatestVersion: string      // newest version
+  Entries: []HistoryEntry    // all history entries, newest first
 }
 ```
+
+See `references/templates.md` for the full data of every template.
 
 #### tagName
 
@@ -390,8 +397,9 @@ templates:
 ```
 
 **Output Examples:**
-- `builtin:go` → `v1.2.3`
-- `builtin:npm` → `my-package/v1.2.3`
+- `builtin:default` → `v1.2.3` (single-package repos only)
+- `builtin:go` → `my-package/v1.2.3`
+- `builtin:npm` → `my-package@1.2.3`
 - Custom → `release/my-package/1.2.3`
 
 **Template Data:**
@@ -402,33 +410,16 @@ templates:
 }
 ```
 
-#### tagMessage
+#### Annotated tags
 
-Generates git tag annotation messages.
-
-```yaml
-templates:
-  tagMessage:
-    inline: |
-      Release {{.Package}} {{.Version}}
-
-      {{range .Consignments}}
-      - {{.Summary}}
-      {{end}}
-```
-
-**Template Data:**
-```go
-{
-  Package: string
-  Version: string
-  Consignments: []Consignment
-}
-```
+There is no separate tag message template. A `tagName` template whose output has a blank line after
+the first line creates an annotated tag: the first line is the tag name and the rest is the message.
+`builtin:go-annotated` and `builtin:detailed-annotated` work this way.
 
 #### releaseNotes
 
-Generates GitHub release notes.
+Intended for GitHub release notes, but not read by any command yet: `release` uses the built-in notes
+and `release-notes` takes `--template <builtin|file>` instead.
 
 ```yaml
 templates:
@@ -450,22 +441,28 @@ templates:
 
 Generates version bump commit messages.
 
+Only `source` is read, so put a custom template in a file:
+
 ```yaml
 templates:
   commitMessage:
-    inline: |
-      chore: release {{.Packages}}
+    source: .shipyard/templates/commit.tmpl
+```
 
-      {{range .PackageVersions}}
-      - {{.Package}}: {{.OldVersion}} → {{.Version}} ({{.ChangeType}})
-      {{end}}
+```gotemplate
+chore: release {{ range $i, $p := .Packages }}{{ if $i }}, {{ end }}{{ $p.Name }} v{{ $p.NewVersion }}{{ end }}
+
+{{ range .Packages }}- {{ .Name }}: {{ .OldVersion }} → {{ .NewVersion }} ({{ .ChangeType }})
+{{ end }}
 ```
 
 **Template Data:**
 ```go
 {
-  Packages: string              // Comma-separated list
-  PackageVersions: []PackageVersion
+  Packages: []{ Name, OldVersion, NewVersion, ChangeType: string }
+  Consignments: []Consignment
+  Date: time.Time
+  Metadata: map[string]any
 }
 ```
 
@@ -505,13 +502,13 @@ consignments:
 
 **Default:** `.shipyard/consignments`
 
-### metadataFields
+### metadata.fields
 
 Define custom metadata fields for consignments.
 
 ```yaml
-consignments:
-  metadataFields:
+metadata:
+  fields:
     - name: author
       required: true
     - name: issue
@@ -519,7 +516,7 @@ consignments:
     - name: reviewer
       required: false
     - name: priority
-      options:
+      allowedValues:
         - high
         - medium
         - low
@@ -529,7 +526,9 @@ consignments:
 
 - `name` (required) - Field identifier
 - `required` (optional) - Is field mandatory
-- `options` (optional) - Allowed values (enum)
+- `type` (optional) - `string`, `int`, `list` or `map`
+- `allowedValues` (optional) - Allowed values (enum)
+- `default`, `description`, `pattern`, `minLength`/`maxLength`, `min`/`max`, `itemType`, `minItems`/`maxItems` (optional)
 
 **Usage:**
 
@@ -540,7 +539,7 @@ shipyard add --metadata author=dev@example.com --metadata issue=JIRA-123
 **Validation:**
 - Fields not in configuration are rejected
 - Required fields must be provided
-- Values must match options if defined
+- Values must match allowedValues if defined
 
 ## History Configuration
 
@@ -644,24 +643,24 @@ packages:
     path: packages/api
     ecosystem: npm
     dependencies:
-      - name: shared-types
-        type: linked
+      - package: shared-types
+        strategy: linked
 
   - name: sdk
     path: packages/sdk
     ecosystem: npm
     dependencies:
-      - name: api
-        type: linked
-      - name: shared-types
-        type: linked
+      - package: api
+        strategy: linked
+      - package: shared-types
+        strategy: linked
 
   - name: web
     path: apps/web
     ecosystem: npm
     dependencies:
-      - name: sdk
-        type: linked
+      - package: sdk
+        strategy: linked
 
 templates:
   tagName:
@@ -688,8 +687,6 @@ packages:
   - name: python-worker
     path: services/worker
     ecosystem: python
-    versionFiles:
-      - worker/__version__.py
 
   - name: go-api-chart
     path: deploy/charts/api
@@ -714,8 +711,8 @@ templates:
       - [{{.ChangeType}}] {{.Summary}}
       {{end}}
 
-consignments:
-  metadataFields:
+metadata:
+  fields:
     - name: author
       required: true
     - name: issue
@@ -734,8 +731,8 @@ packages:
     path: .
     ecosystem: npm
 
-consignments:
-  metadataFields:
+metadata:
+  fields:
     - name: author
       required: true
     - name: issue
@@ -744,14 +741,14 @@ consignments:
       required: false
     - name: category
       required: false
-      options:
+      allowedValues:
         - feature
         - bugfix
         - security
         - performance
     - name: breaking
       required: false
-      options:
+      allowedValues:
         - "true"
         - "false"
 
@@ -798,6 +795,10 @@ shipyard validate
 
 ## Remote Configuration
 
+> **Not implemented yet.** `extends` (and `shipyard init --remote`, which writes it) is parsed but
+> never fetched or merged. Only the local config is used. The section below is the planned design;
+> don't tell users it works.
+
 Load base configuration from remote URL:
 
 ```bash
@@ -819,8 +820,8 @@ packages:
     path: .
     ecosystem: npm
     dependencies:
-      - name: shared-types
-        type: linked
+      - package: shared-types
+        strategy: linked
 ```
 
 **Use Cases:**
@@ -847,7 +848,7 @@ packages:
 
 ### Metadata Fields
 
-- Define organization-wide fields in remote config
+- Keep field definitions consistent across repos (remote config isn't implemented yet, so copy them)
 - Make critical fields required (author, issue)
 - Use options for enum fields
 - Keep field names simple and consistent

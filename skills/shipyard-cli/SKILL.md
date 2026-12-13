@@ -1,5 +1,5 @@
 ---
-name: Shipyard CLI
+name: shipyard-cli
 description: This skill should be used when the user asks to "create a consignment", "add a shipyard consignment", "bump version", "shipyard version", "create release", "publish release", "generate changelog", "check shipyard status", "convert changelog to history", "initialize shipyard", or mentions Shipyard semantic versioning, monorepo versioning, consignment-based release management, or changelog conversion.
 version: 1.0.0
 ---
@@ -80,7 +80,7 @@ shipyard release --package my-api
 Requires tags to be pushed first:
 
 ```bash
-git push --tags
+git push origin HEAD --tags
 ```
 
 ## Command Quick Reference
@@ -89,19 +89,19 @@ git push --tags
 |---------|---------|---------|
 | `init` | `setup` | Initialize Shipyard in repository |
 | `add` | `consign`, `log` | Create new consignment |
-| `status` | - | View pending consignments |
+| `status` | `ls`, `list` | View pending consignments |
 | `version` | `bump`, `sail` | Apply version bumps |
 | `release` | `publish` | Create GitHub release |
-| `release-notes` | - | Generate release notes |
+| `release-notes` | `notes`, `changelog` | Generate release notes |
 | `validate` | `check`, `lint` | Validate configuration |
-| `remove` | `rm` | Remove pending consignment |
-| `version snapshot` | - | Create timestamped snapshot version |
-| `version promote` | - | Advance a pre-release stage |
-| `version prerelease` | `pre` | Create or increment a pre-release |
+| `remove` | `rm`, `delete` | Remove pending consignment |
+| `version snapshot` | `snap` | Create timestamped snapshot version |
+| `version promote` | `advance` | Advance a pre-release stage |
+| `version prerelease` | `pre`, `rc` | Create or increment a pre-release |
 | `config` | `cfg` | Review configuration commands |
-| `config show` | - | Display configuration |
+| `config show` | `view` | Display configuration |
 | `completion` | - | Generate shell completion |
-| `upgrade` | - | Upgrade Shipyard CLI |
+| `upgrade` | `update`, `self-update` | Upgrade Shipyard CLI |
 
 For detailed information on each command, consult **`references/commands.md`**.
 
@@ -151,8 +151,15 @@ templates:
   changelog:
     source: builtin:default
   tagName:
-    source: builtin:npm
+    source: builtin:npm   # my-api@1.2.3; every package needs a distinct tag
 ```
+
+Every template is a map with `source:` (builtin, file, URL) or `inline:`. A bare string such as
+`tagName: "v{{.Version}}"` fails to load. In a repo with more than one package the tag template must
+include the package name: `shipyard version` refuses to run if two packages would get the same tag,
+and `shipyard init` writes `tagName: {inline: "{{ .Package }}/v{{ .Version }}"}` for monorepos.
+
+Package `path` values must be relative and stay inside the repository.
 
 ### Package Options
 
@@ -160,6 +167,7 @@ Some ecosystems support additional configuration through the `options` field:
 
 **Helm Options:**
 - `appDependency`: Package name whose version should be used for the chart's `appVersion` field
+  (works from v0.7.7; earlier versions ignored it because option keys were lowercased)
 
 For detailed configuration options, consult **`references/configuration.md`**.
 
@@ -181,7 +189,7 @@ shipyard status
 shipyard version
 
 # Push and release
-git push --tags
+git push origin HEAD --tags
 shipyard release
 ```
 
@@ -201,7 +209,7 @@ shipyard version --preview
 shipyard version
 
 # Release individual packages
-git push --tags
+git push origin HEAD --tags
 shipyard release --package api
 shipyard release --package sdk
 ```
@@ -214,8 +222,8 @@ Shipyard supports dependency-aware version propagation:
 
 ### Dependency Types
 
-- **linked**: Dependent bumps with the same change type as dependency
-- **fixed**: Dependent requires manual update when dependency changes
+- **linked** (default): Dependent bumps with the same change type as dependency (or per `bumpMapping`)
+- **fixed**: No propagation; the dependent only bumps when it has its own consignment
 
 ### Example Configuration
 
@@ -229,11 +237,13 @@ packages:
     path: packages/sdk
     ecosystem: npm
     dependencies:
-      - name: api
-        type: linked  # SDK version follows API version
+      - package: api
+        strategy: linked  # SDK version follows API version
 ```
 
-When `api` gets a minor bump, `sdk` automatically gets a minor bump too.
+When `api` gets a minor bump, `sdk` automatically gets a minor bump too. A package bumped only this
+way still gets a history entry, a changelog section and a tag, with the summary
+`Updated dependencies: api 1.3.0`.
 
 ## Ecosystem Support
 
@@ -286,10 +296,19 @@ Shipyard uses Go templates for customizable output:
 
 ### Built-in Templates
 
-- `builtin:default` - Standard format
-- `builtin:grouped` - Grouped by change type
-- `builtin:go` - Go module style tags (v-prefixed)
-- `builtin:npm` - NPM style tags
+- **changelog**: `builtin:default`, `builtin:keepachangelog`
+- **tagName**: `builtin:default` (`v1.2.3`), `builtin:go` (`pkg/v1.2.3`), `builtin:npm` (`pkg@1.2.3`), `builtin:go-annotated`, `builtin:detailed-annotated`
+- **commitMessage**: `builtin:default`, `builtin:detailed`
+- **release notes** (`release-notes --template`): `builtin:default`, `builtin:grouped`
+
+<!-- test/contract checks every table row starting with a backticked word against `shipyard --help`,
+so only the command table may use that row shape. -->
+
+What is actually read today:
+- `tagName`: global and per package, `source` or `inline`.
+- `changelog` and `commitMessage`: global only, and only `source` (an `inline` value is ignored).
+- `releaseNotes`: not read by any command yet. `release` uses the built-in notes;
+  `release-notes --template <builtin|file>` is the way to customise them.
 
 ### Custom Templates
 
@@ -297,12 +316,8 @@ Shipyard uses Go templates for customizable output:
 templates:
   changelog:
     source: ./templates/changelog.tmpl
-  releaseNotes:
-    inline: |
-      # {{.Package}} {{.Version}}
-      {{range .Consignments}}
-      - {{.Summary}}
-      {{end}}
+  tagName:
+    inline: "{{ .Package }}/v{{ .Version }}"
 ```
 
 For detailed template documentation, consult **`references/templates.md`**.
@@ -370,13 +385,14 @@ Shipyard integrates deeply with git:
 Tags are created automatically during `shipyard version`:
 
 ```bash
-# Go-style tags (v-prefixed)
+# builtin:default (single-package repos only)
 v1.2.3
 
-# NPM-style tags (package-prefixed)
+# builtin:go, or init's monorepo default
 my-api/v1.2.3
 
-# Custom tag format via templates
+# builtin:npm
+my-api@1.2.3
 ```
 
 ### Commits
@@ -410,7 +426,7 @@ Shipyard supports pre-release versions:
 ### Create Pre-release
 
 ```bash
-# Create snapshot (e.g., 1.2.3-20240315120000)
+# Create snapshot (e.g., 1.2.3-snapshot.20240315-120000)
 shipyard version snapshot --package my-api
 
 # Create or increment the configured pre-release stage
@@ -423,6 +439,14 @@ shipyard version prerelease --package my-api
 # Advance to the next configured pre-release stage
 shipyard version promote --package my-api
 ```
+
+### Versions After a Pre-release
+
+A pre-release already sits in front of its target, so bumping it releases that target (npm
+`semver.inc` rule): `1.1.0-rc.1` + patch or minor gives `1.1.0`, + major gives `2.0.0`;
+`1.1.1-rc.1` + minor gives `1.2.0`. Repeated `prerelease` runs keep the same target (`rc.1`,
+`rc.2`, ...), and `shipyard version` afterwards releases it. Versions before v0.7.6 skipped past the
+target instead.
 
 ## Best Practices
 
@@ -468,6 +492,22 @@ For detailed information, consult:
 
 ### Common Issues
 
+**"expected a map or struct, got \"string\""**
+- A template was written as a string. Use `tagName: {inline: "..."}` or `changelog: {source: builtin:default}`
+
+**"packages X, Y would all be tagged ..."**
+- Two packages render the same tag. Set `templates.tagName.inline: "{{ .Package }}/v{{ .Version }}"`
+
+**`version` fails naming a consignment file**
+- The file failed to parse or has an unsafe ID (IDs may only use letters, digits, `-`, `_`, `.`).
+  Fix it, or remove it with `shipyard remove --id`
+
+**`version` refuses to run because changes are staged**
+- It commits the whole index. Commit or unstage the other changes first, or use `--no-commit`
+
+**`extends` / `init --remote` has no effect**
+- Remote config is parsed but not fetched or merged yet. Copy shared settings into the local config
+
 **"Not a git repository"**
 - Shipyard requires a git repository
 - Initialize with `git init` if needed
@@ -509,7 +549,7 @@ To effectively use Shipyard:
 3. **Check status** regularly with `shipyard status`
 4. **Preview versions** before applying with `shipyard version --preview`
 5. **Apply versions** when ready with `shipyard version`
-6. **Push tags** to remote with `git push --tags`
+6. **Push tags** to remote with `git push origin HEAD --tags`
 7. **Create releases** with `shipyard release`
 
 For detailed information, consult the reference files in the `references/` directory.

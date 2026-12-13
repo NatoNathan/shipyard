@@ -41,22 +41,25 @@ packages:
 # Monorepo-style tags include package name
 templates:
   # Standard changelog format
-  changelog: "builtin:default"
+  changelog:
+    source: "builtin:default"
 
   # Tag format: package-name/vX.Y.Z
   # This keeps tags organized in monorepos
-  tagName: "{{.Package}}/v{{.Version}}"
+  tagName:
+    inline: "{{.Package}}/v{{.Version}}"
 
   # Release notes with package name
-  releaseNotes: |
-    # {{.Package}} v{{.Version}}
+  releaseNotes:
+    inline: |
+      # {{.Package}} v{{.Version}}
 
-    {{range .Consignments}}
-    ## {{.ChangeType | upper}}
+      {{range .Consignments}}
+      ## {{.ChangeType | upper}}
 
-    {{.Summary}}
+      {{.Summary}}
 
-    {{end}}
+      {{end}}
 
 # Consignment Storage (optional)
 consignments:
@@ -68,7 +71,6 @@ history:
 
 # GitHub Integration (optional)
 github:
-  enabled: false
   # owner: "your-org"
   # repo: "your-monorepo"
 
@@ -80,8 +82,8 @@ github:
 # others.
 #
 # 1. Add change to specific package:
-#    $ shipyard add --package web-app --summary "Add dark mode" --bump minor
-#    $ shipyard add --package api-server --summary "Fix auth bug" --bump patch
+#    $ shipyard add --package web-app --summary "Add dark mode" --type minor
+#    $ shipyard add --package api-server --summary "Fix auth bug" --type patch
 #
 # 2. Check pending changes for all packages:
 #    $ shipyard status
@@ -94,13 +96,13 @@ github:
 #    # Creates tag: web-app/v1.2.0
 #
 #    Or version all packages with changes:
-#    $ shipyard version --all
+#    $ shipyard version
 #
 # 4. Generate release notes for package:
 #    $ shipyard release-notes --package web-app
 #
 # 5. Publish to GitHub:
-#    $ GITHUB_TOKEN=xxx shipyard release-notes --package web-app --publish
+#    $ GITHUB_TOKEN=xxx shipyard release --package web-app
 #
 # ==============================================================================
 #

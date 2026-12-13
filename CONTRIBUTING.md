@@ -139,7 +139,7 @@ Test your changes with the local CLI:
 ```bash
 # Run CLI with arguments
 just run status
-just run add --summary "Test change" --bump patch
+just run add --summary "Test change" --type patch
 
 # Or build and run binary directly
 just build
@@ -480,7 +480,7 @@ Add step-by-step guide for adding new ecosystem support.
 1. **Create a consignment** (required for code changes):
    ```bash
    # Add a change note describing your changes
-   shipyard add --summary "Brief description of change" --bump [major|minor|patch]
+   shipyard add --summary "Brief description of change" --type [major|minor|patch]
 
    # Commit the consignment with your changes
    git add .shipyard/consignments/
@@ -608,7 +608,7 @@ just build && just test
 
 # Run CLI locally
 just run init
-just run add --summary "Test" --bump patch
+just run add --summary "Test" --type patch
 just run status
 
 # Full CI check before PR
@@ -631,7 +631,7 @@ Shipyard uses one canonical release path:
 
 1. **Create consignments for your changes**:
    ```bash
-   shipyard add --summary "Add new feature" --bump minor
+   shipyard add --summary "Add new feature" --type minor
    ```
 
 2. **Merge to main**:

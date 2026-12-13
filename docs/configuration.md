@@ -14,11 +14,9 @@ packages:
   - name: my-api
     path: packages/api
     ecosystem: npm
-    versionFiles:
-      - package.json
     templates:
       changelog:
-        source: builtin:grouped
+        source: builtin:keepachangelog   # not used yet, see "What each template is used for"
       tagName:
         source: builtin:npm
     dependencies:
@@ -33,11 +31,11 @@ templates:
   changelog:
     source: builtin:default
   tagName:
-    source: builtin:default
+    inline: "{{ .Package }}/v{{ .Version }}"   # per-package tags; see below
   releaseNotes:
     source: builtin:default
   commitMessage:
-    inline: "chore: release {{.Packages}}"
+    source: builtin:default
 
 metadata:
   fields:
@@ -68,6 +66,11 @@ github:
 
 ### `extends`
 
+> **Not implemented yet.** Shipyard parses `extends` (and `shipyard init --remote` writes it) but
+> never fetches or merges the remote config: the local file is used as-is. String entries such as
+> `- "https://..."` also fail to load; only the object form below parses. Until this lands, copy
+> shared settings into each repository.
+
 Extend from remote configuration sources.
 
 ```yaml
@@ -88,6 +91,10 @@ extends:
 ### `packages`
 
 List of versionable packages in the repository.
+
+A package `path` must be relative and stay inside the repository: absolute paths and paths that
+climb out with `..` are rejected when the config loads, because Shipyard writes version files and
+changelogs under it.
 
 ```yaml
 packages:
@@ -170,20 +177,34 @@ Each template accepts either:
 - `source`: Path to `.tmpl` file, builtin name, HTTP(S) URL, or git source (`git:<repo>#<path>@<ref>`)
 - `inline`: Template content directly in YAML
 
+Each template must be a map. A bare string such as `tagName: "v{{.Version}}"` fails to load with
+`expected a map or struct, got "string"`.
+
+#### What each template is used for
+
+Not every template is wired into every command yet:
+
+| Template | Used by | Package-level override |
+|----------|---------|------------------------|
+| `tagName` | `version` (package tags). Pre-release and snapshot tags use `prerelease.stages[].tagTemplate` and `prerelease.snapshotTagTemplate` | Yes |
+| `changelog` | `version` (regenerates each package's `CHANGELOG.md`). Only `source` is read; `inline` is ignored | No, the global one is used |
+| `commitMessage` | `version` commit message. Only `source` is read; `inline` is ignored | No |
+| `releaseNotes` | Not read by any command yet. `release` and `release-notes` use the built-in release notes template; `release-notes --template` picks another builtin or file | No |
+
 #### Remote Template Trust Boundaries
 
 Treat remote templates as code from the repository or server that provided them. Shipyard renders templates in-process, but the default function map blocks environment and DNS access: Sprig's `env`, `expandenv`, and `getHostByName` functions are unavailable unless environment access is explicitly enabled by trusted application code.
 
-Remote template downloads are bounded: HTTP(S) sources use a timeout, response-size limit, and redirect limit; git sources are shallow-cloned with the loader timeout and only read normalized paths inside the clone. Authentication is explicit via the configured template auth token and is not inferred from process environment by the template itself.
+Remote template downloads are bounded: HTTP(S) sources use a timeout, response-size limit, and redirect limit; git sources are shallow-cloned with the loader timeout and only read normalized paths inside the clone. Authentication is explicit via the configured template auth token and is not inferred from process environment by the template itself. Shipyard refuses to send that token to a non-`https://` URL.
 
 #### Builtin Templates
 
 | Template | Builtins Available |
 |----------|-------------------|
-| `changelog` | `builtin:default`, `builtin:grouped` |
-| `tagName` | `builtin:default`, `builtin:go`, `builtin:npm` |
-| `releaseNotes` | `builtin:default` |
-| `commitMessage` | `builtin:default` |
+| `changelog` | `builtin:default`, `builtin:keepachangelog` |
+| `tagName` | `builtin:default` (`v1.2.3`), `builtin:go` (`pkg/v1.2.3`), `builtin:npm` (`pkg@1.2.3`), `builtin:go-annotated`, `builtin:detailed-annotated` |
+| `releaseNotes` | `builtin:default`, `builtin:grouped` |
+| `commitMessage` | `builtin:default`, `builtin:detailed` |
 
 ### `metadata`
 

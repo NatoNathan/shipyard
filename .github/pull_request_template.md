@@ -14,7 +14,7 @@ Brief description of changes.
 
 **Required for code changes:**
 
-- [ ] Consignment created via `shipyard add --summary "..." --bump [major|minor|patch]`
+- [ ] Consignment created via `shipyard add --summary "..." --type [major|minor|patch]`
 - [ ] Or `skip-consignment` label applied (if no versioning needed)
 
 ## Testing
