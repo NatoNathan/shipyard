@@ -35,6 +35,7 @@ type TemplateLoader struct {
 	authToken        string
 	timeout          time.Duration
 	maxResponseBytes int64
+	transport        http.RoundTripper // nil uses http.DefaultTransport; overridden in tests
 }
 
 const (
@@ -193,8 +194,13 @@ func (l *TemplateLoader) loadFile(path string) (string, error) {
 
 // loadHTTPS loads a template from an HTTPS URL
 func (l *TemplateLoader) loadHTTPS(url string) (string, error) {
+	if l.authToken != "" && !strings.HasPrefix(strings.ToLower(url), "https://") {
+		return "", fmt.Errorf("refusing to send credentials over insecure URL %s: use https", url)
+	}
+
 	client := &http.Client{
-		Timeout: l.timeout,
+		Timeout:   l.timeout,
+		Transport: l.transport,
 		CheckRedirect: func(req *http.Request, via []*http.Request) error {
 			if len(via) >= maxTemplateRedirects {
 				return fmt.Errorf("stopped after %d redirects", maxTemplateRedirects)

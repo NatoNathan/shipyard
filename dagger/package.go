@@ -13,7 +13,7 @@ func (m *Shipyard) Package(
 	buildArtifacts *dagger.Directory,
 	// Version string (e.g., "v1.2.3")
 	version string,
-) *dagger.Directory {
+) (*dagger.Directory, error) {
 	output := dag.Directory()
 	checksums := ""
 
@@ -26,14 +26,17 @@ func (m *Shipyard) Package(
 		output = output.WithFile(filename, archive)
 
 		// Calculate checksum
-		checksum, _ := calculateChecksum(ctx, archive, filename)
+		checksum, err := calculateChecksum(ctx, archive, filename)
+		if err != nil {
+			return nil, fmt.Errorf("failed to checksum %s: %w", filename, err)
+		}
 		checksums += checksum + "\n"
 	}
 
 	// Add checksums file
 	output = output.WithNewFile("checksums.txt", checksums)
 
-	return output
+	return output, nil
 }
 
 // createArchive creates a tar.gz or zip archive for a platform
@@ -123,7 +126,7 @@ func (m *Shipyard) PackageOnly(
 	source *dagger.Directory,
 	// Version string (e.g., "v1.2.3")
 	version string,
-) *dagger.Directory {
+) (*dagger.Directory, error) {
 	buildArtifacts := m.BuildOnly(ctx, source, version)
 	return m.Package(ctx, buildArtifacts, version)
 }

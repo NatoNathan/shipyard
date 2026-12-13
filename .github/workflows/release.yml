@@ -33,7 +33,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up Dagger
-        uses: dagger/dagger-for-github@057a749131c864e4a719e6773baf0d1447ef998f # v7
+        uses: dagger/dagger-for-github@b81317a976cb7f7125469707321849737cd1b3bc # v7
         with:
           version: "0.21.7"
 

@@ -47,6 +47,9 @@ func DeleteConsignments(paths []string) error {
 // DeleteConsignmentByID deletes a consignment file by its ID
 // Returns error if file doesn't exist or deletion fails
 func DeleteConsignmentByID(consignmentsDir, id string) error {
+	if err := ValidateID(id); err != nil {
+		return fmt.Errorf("failed to delete consignment: %w", err)
+	}
 	path := filepath.Join(consignmentsDir, id+".md")
 	return DeleteConsignment(path)
 }
@@ -60,6 +63,10 @@ func DeleteConsignmentsByIDs(consignmentsDir string, ids []string) error {
 
 	var errs []error
 	for _, id := range ids {
+		if err := ValidateID(id); err != nil {
+			errs = append(errs, fmt.Errorf("failed to delete %s: %w", id, err))
+			continue
+		}
 		path := filepath.Join(consignmentsDir, id+".md")
 		if err := os.Remove(path); err != nil {
 			errs = append(errs, fmt.Errorf("failed to delete %s: %w", id, err))

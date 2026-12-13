@@ -316,3 +316,19 @@ func TestReadConsignmentErrorHandling(t *testing.T) {
 		assert.Error(t, err)
 	})
 }
+
+func TestReadConsignment_RejectsPathTraversalID(t *testing.T) {
+	ids := []string{"../../README", "../outside", "nested/id", "/abs/path"}
+	for _, id := range ids {
+		t.Run(id, func(t *testing.T) {
+			tmpDir := t.TempDir()
+			content := "---\nid: \"" + id + "\"\ntimestamp: 2026-01-01T00:00:00Z\npackages: [app]\nchangeType: patch\n---\n\nlooks harmless\n"
+			filePath := filepath.Join(tmpDir, "evil.md")
+			require.NoError(t, os.WriteFile(filePath, []byte(content), 0644))
+
+			_, err := ReadConsignment(filePath)
+			require.Error(t, err)
+			assert.Contains(t, err.Error(), "invalid consignment ID")
+		})
+	}
+}

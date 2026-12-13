@@ -165,14 +165,15 @@ func TestLoadTemplate_Inline(t *testing.T) {
 }
 
 func TestLoadTemplate_HTTPS(t *testing.T) {
-	t.Run("loads from local HTTP server with auth", func(t *testing.T) {
-		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	t.Run("loads from local HTTPS server with auth", func(t *testing.T) {
+		server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			assert.Equal(t, "Bearer test-token", r.Header.Get("Authorization"))
 			_, _ = w.Write([]byte("remote template"))
 		}))
 		defer server.Close()
 
 		loader := NewTemplateLoader()
+		loader.transport = server.Client().Transport
 		loader.SetAuthToken("test-token")
 		content, err := loader.Load(server.URL + "/template.tmpl")
 
@@ -241,14 +242,36 @@ func TestLoadTemplate_HTTPS(t *testing.T) {
 		assert.Equal(t, "redirected template", content)
 	})
 
-	t.Run("rejects authenticated redirect to insecure target", func(t *testing.T) {
-		server := httptest.NewServer(nil)
-		server.Config.Handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			http.Redirect(w, r, server.URL+"/final", http.StatusFound)
-		})
+	t.Run("refuses to send token over plain http", func(t *testing.T) {
+		requests := 0
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			requests++
+			_, _ = w.Write([]byte("remote template"))
+		}))
 		defer server.Close()
 
 		loader := NewTemplateLoader()
+		loader.SetAuthToken("test-token")
+		_, err := loader.Load(server.URL + "/template.tmpl")
+
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), "insecure URL")
+		assert.Equal(t, 0, requests, "no request should be made when the token would be sent in cleartext")
+	})
+
+	t.Run("rejects authenticated redirect to insecure target", func(t *testing.T) {
+		insecure := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			_, _ = w.Write([]byte("should not be reached"))
+		}))
+		defer insecure.Close()
+
+		server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			http.Redirect(w, r, insecure.URL+"/final", http.StatusFound)
+		}))
+		defer server.Close()
+
+		loader := NewTemplateLoader()
+		loader.transport = server.Client().Transport
 		loader.SetAuthToken("test-token")
 		_, err := loader.Load(server.URL + "/start")
 

@@ -9,6 +9,10 @@ import (
 
 // WriteConsignment writes a consignment to a markdown file with atomic write
 func WriteConsignment(cons *Consignment, dir string) error {
+	if err := ValidateID(cons.ID); err != nil {
+		return err
+	}
+
 	// Ensure directory exists
 	if err := fileutil.MkdirAll(dir, 0755); err != nil {
 		return fmt.Errorf("failed to create consignments directory: %w", err)
