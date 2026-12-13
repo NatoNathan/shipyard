@@ -9,9 +9,22 @@ import (
 	"context"
 	"dagger/shipyard/internal/dagger"
 	"fmt"
+	"regexp"
 	"strings"
 	"sync"
 )
+
+// releaseVersionPattern is the shape of a release tag. The version ends up in
+// shell commands, the npm install script and the Homebrew formula, so anything
+// else (Git allows `$`, `;`, quotes and backticks in tag names) is rejected.
+var releaseVersionPattern = regexp.MustCompile(`^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$`)
+
+func validateReleaseVersion(version string) error {
+	if !releaseVersionPattern.MatchString(version) {
+		return fmt.Errorf("invalid release version %q: expected vMAJOR.MINOR.PATCH", version)
+	}
+	return nil
+}
 
 type Shipyard struct{}
 
@@ -26,6 +39,9 @@ func (m *Shipyard) Dist(
 	// Version string (e.g., "v1.2.3")
 	version string,
 ) (*dagger.Directory, error) {
+	if err := validateReleaseVersion(version); err != nil {
+		return nil, err
+	}
 	commit, err := gitCommit(ctx, source)
 	if err != nil {
 		return nil, err
@@ -56,7 +72,7 @@ func (m *Shipyard) buildAndPackage(ctx context.Context, source *dagger.Directory
 
 func gitCommit(ctx context.Context, source *dagger.Directory) (string, error) {
 	commit, err := dag.Container().
-		From("alpine/git:latest").
+		From(GitImage).
 		WithMountedDirectory("/src", source).
 		WithWorkdir("/src").
 		WithExec([]string{"git", "rev-parse", "HEAD"}).
@@ -97,6 +113,9 @@ func (m *Shipyard) Release(
 	// Use GitHub token for Docker if not provided
 	if dockerToken == nil {
 		dockerToken = githubToken
+	}
+	if err := validateReleaseVersion(version); err != nil {
+		return err
 	}
 	if npmOidcTokenUrl == "" {
 		return fmt.Errorf("npm OIDC token request URL is required")

@@ -10,8 +10,9 @@ on:
       - "internal/**"
       - "pkg/**"
 
+# Pushes use the GitHub App token below, so GITHUB_TOKEN only needs read access.
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   auto-version:
