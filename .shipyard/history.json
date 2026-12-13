@@ -207,5 +207,31 @@
         "changeType": "patch"
       }
     ]
+  },
+  {
+    "version": "0.7.3",
+    "package": "shipyard",
+    "tag": "v0.7.3",
+    "timestamp": "2026-12-13T13:46:21.295720655Z",
+    "consignments": [
+      {
+        "id": "20261213-130810-fcrmsy",
+        "summary": "Security hardening: reject consignment IDs that could escape the consignments directory (path traversal that could delete files during `shipyard version`), require package paths to stay inside the project root, refuse to send template auth tokens over plain HTTP, fix a nil-pointer crash in `shipyard version` when no changelog template is configured, and update Go to 1.26.12 and go-git/x/net/x/crypto to fix known vulnerabilities.",
+        "changeType": "patch"
+      }
+    ]
+  },
+  {
+    "version": "0.7.4",
+    "package": "shipyard",
+    "tag": "v0.7.4",
+    "timestamp": "2026-12-13T13:54:01.415890076Z",
+    "consignments": [
+      {
+        "id": "20261213-131853-7dob58",
+        "summary": "Release archives and Docker images now carry GitHub build provenance attestations, verifiable with `gh attestation verify`. The release workflow builds once, attests those exact files, then publishes them.",
+        "changeType": "patch"
+      }
+    ]
   }
 ]

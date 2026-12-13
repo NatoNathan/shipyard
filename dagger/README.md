@@ -141,11 +141,19 @@ dagger call release \
 
 ### Production Release
 
-The release is automatically triggered by GitHub Actions when a version tag is pushed. The workflow calls the canonical Dagger release function from the repository root:
+The release is automatically triggered by GitHub Actions when a version tag is pushed. The workflow builds once, attests the archives, then publishes those exact files:
 
 ```bash
+# 1. Build and package (packages/ = archives + checksums.txt, binaries/ = raw builds)
+dagger call dist --source=. --version=$VERSION export --path=$DIST_DIR
+
+# 2. The workflow attests every archive in $DIST_DIR/packages/checksums.txt
+#    with actions/attest (GitHub build provenance, keyless via Sigstore)
+
+# 3. Publish the pre-built files (no rebuild, so digests match the attestations)
 dagger call release \
   --source=. \
+  --dist=$DIST_DIR \
   --version=$VERSION \
   --github-token=env:GITHUB_TOKEN \
   --npm-oidc-token-url="$ACTIONS_ID_TOKEN_REQUEST_URL" \
@@ -154,6 +162,10 @@ dagger call release \
   --docker-username=${GITHUB_ACTOR:-NatoNathan} \
   --docker-token=env:DOCKER_TOKEN
 ```
+
+Without `--dist`, `release` builds from source itself; use that only for local testing, since the result will not match any attestation.
+
+After publishing, the workflow resolves the Docker image digest from GHCR and attests it with `push-to-registry`, so it can be checked with `gh attestation verify oci://ghcr.io/natonathan/shipyard:<tag> --repo NatoNathan/shipyard`.
 
 The GitHub token is used for releases and the Homebrew tap. Provide the workflow `GITHUB_TOKEN` as `DOCKER_TOKEN` for GHCR publishing so the package is associated with this repository.
 
@@ -174,7 +186,7 @@ The module provides both CI and release capabilities:
 
 1. **Build Stage** (`build.go`)
    - Cross-compiles for: linux/amd64, linux/arm64, darwin/amd64, darwin/arm64, windows/amd64
-   - Uses the pinned Go image from `types.go` (currently Go 1.25.11) with CGO_ENABLED=0 for static binaries
+   - Uses the pinned Go image from `types.go` (currently Go 1.26.12) with CGO_ENABLED=0 for static binaries
    - Embeds version, commit, and date via ldflags
 
 2. **Package Stage** (`package.go`)
