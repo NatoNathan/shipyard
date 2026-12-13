@@ -259,5 +259,18 @@
         "changeType": "patch"
       }
     ]
+  },
+  {
+    "version": "0.7.7",
+    "package": "shipyard",
+    "tag": "v0.7.7",
+    "timestamp": "2026-12-13T14:17:43.189254322Z",
+    "consignments": [
+      {
+        "id": "20261213-141257-l8npl1",
+        "summary": "Fix Helm appDependency being ignored, CRLF consignments, release commits sweeping in pre-staged files, version --package wiping other packages' prerelease state, invalid consignments being silently skipped, and prerelease/snapshot tag collisions; init now ignores .lock files",
+        "changeType": "patch"
+      }
+    ]
   }
 ]
