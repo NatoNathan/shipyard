@@ -151,9 +151,16 @@ Without `--version` or `--all-versions`, only the latest version is shown.
 - With `--all-versions`: `changelog` template
 - With `--template`: Uses specified template
 
-### Metadata Validation
+### Metadata Filters
 
-Filter keys and values are validated against metadata fields defined in `shipyard.yaml`. Invalid keys or values return an error.
+`--filter key=value` keeps only consignments whose metadata has exactly that value (case-sensitive). Several filters must all match.
+
+- Only `string` fields can be filtered; `int`, `list` and `map` fields return an error
+- For fields with `allowedValues`, a value outside the list is an error
+- Keys not defined in `shipyard.yaml` work but print a warning; so do optional fields
+- A version with no matching consignments prints "No changes in this release"
+
+See [Custom metadata](../guide/metadata.md).
 
 ### Empty History
 

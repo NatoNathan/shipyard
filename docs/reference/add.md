@@ -62,11 +62,18 @@ shipyard add --summary "Add new API endpoint"
 
 ### `--metadata <key=value>`, `-m`
 
-Custom metadata in `key=value` format. Can be repeated. Keys must match fields defined in `shipyard.yaml`.
+Custom metadata in `key=value` format. Can be repeated. Keys don't have to be defined in `shipyard.yaml`, but defined fields are type-checked and validated. See [Custom metadata](../guide/metadata.md).
 
 ```bash
 shipyard add --metadata author=dev@example.com
 shipyard add --metadata author=dev@example.com --metadata issue=JIRA-123
+```
+
+The flag splits on commas, so a value containing a comma must be quoted as a whole, with inner quotes doubled:
+
+```bash
+shipyard add -m '"labels=ui,auth"'               # list field
+shipyard add -m '"owners={""web"":""ana""}"'     # map field (JSON object)
 ```
 
 ## Examples
@@ -145,8 +152,12 @@ Only `patch`, `minor`, and `major` are accepted.
 ### Metadata Validation
 
 If metadata fields are configured in `shipyard.yaml`, provided values are validated:
-- Keys must match configured field names
-- Values must match allowed options (if defined)
+- Values of defined fields are parsed by `type` (`string`, `int`, `list`, `map`) and checked against `pattern`, `allowedValues`, length, range and item-count limits
+- Required fields must be present and non-empty
+- Keys that are not defined are accepted and stored as strings
+- `default` values are not written to the consignment
+
+In interactive mode, `add` prompts for each configured field you didn't pass with `--metadata` (a picker for `allowedValues`, validated input otherwise). With `--package`, `--type` and `--summary` all given, it doesn't prompt.
 
 ### Consignment ID Format
 

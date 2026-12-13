@@ -83,6 +83,7 @@ export default defineConfig({
             { text: 'Monorepos', link: '/guide/monorepos' },
             { text: 'Prereleases and snapshots', link: '/guide/prereleases' },
             { text: 'Continuous integration', link: '/guide/ci' },
+            { text: 'Custom metadata', link: '/guide/metadata' },
             { text: 'AI agents', link: '/guide/ai-agents' },
             { text: 'Examples', link: '/guide/examples' },
             { text: 'Upgrading Shipyard', link: '/guide/upgrading' },
