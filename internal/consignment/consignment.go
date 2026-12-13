@@ -64,6 +64,9 @@ func (c *Consignment) Validate() error {
 	if c.ID == "" {
 		return fmt.Errorf("ID is required")
 	}
+	if err := ValidateID(c.ID); err != nil {
+		return err
+	}
 	
 	if c.Timestamp.IsZero() {
 		return fmt.Errorf("timestamp is required")

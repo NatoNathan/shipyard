@@ -13,7 +13,7 @@ func (m *Shipyard) Package(
 	buildArtifacts *dagger.Directory,
 	// Version string (e.g., "v1.2.3")
 	version string,
-) *dagger.Directory {
+) (*dagger.Directory, error) {
 	output := dag.Directory()
 	checksums := ""
 
@@ -26,14 +26,17 @@ func (m *Shipyard) Package(
 		output = output.WithFile(filename, archive)
 
 		// Calculate checksum
-		checksum, _ := calculateChecksum(ctx, archive, filename)
+		checksum, err := calculateChecksum(ctx, archive, filename)
+		if err != nil {
+			return nil, fmt.Errorf("failed to checksum %s: %w", filename, err)
+		}
 		checksums += checksum + "\n"
 	}
 
 	// Add checksums file
 	output = output.WithNewFile("checksums.txt", checksums)
 
-	return output
+	return output, nil
 }
 
 // createArchive creates a tar.gz or zip archive for a platform
@@ -54,7 +57,7 @@ func (m *Shipyard) createArchive(
 
 	// Use alpine container with tar/gzip/zip
 	archiver := dag.Container().
-		From("alpine:latest").
+		From(AlpineImage).
 		WithExec([]string{"apk", "add", "--no-cache", "tar", "gzip", "zip"}).
 		WithMountedDirectory("/artifacts", buildArtifacts).
 		WithWorkdir("/work")
@@ -96,7 +99,7 @@ func archiveFilename(platform Platform, version string) string {
 func calculateChecksum(ctx context.Context, file *dagger.File, filename string) (string, error) {
 	// Use sha256sum in a container to calculate checksum of binary file correctly
 	output, err := dag.Container().
-		From("alpine:latest").
+		From(AlpineImage).
 		WithMountedFile("/file", file).
 		WithExec([]string{"sha256sum", "/file"}).
 		Stdout(ctx)
@@ -123,7 +126,7 @@ func (m *Shipyard) PackageOnly(
 	source *dagger.Directory,
 	// Version string (e.g., "v1.2.3")
 	version string,
-) *dagger.Directory {
+) (*dagger.Directory, error) {
 	buildArtifacts := m.BuildOnly(ctx, source, version)
 	return m.Package(ctx, buildArtifacts, version)
 }

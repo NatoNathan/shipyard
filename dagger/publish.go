@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"dagger/shipyard/internal/dagger"
+	"encoding/json"
 	"fmt"
 	"strings"
 )
@@ -25,15 +26,24 @@ func (m *Shipyard) PublishGitHub(
 
 	// Container with GitHub CLI
 	gh := dag.Container().
-		From("alpine:latest").
+		From(AlpineImage).
 		WithExec([]string{"apk", "add", "--no-cache", "github-cli"}).
 		WithSecretVariable("GITHUB_TOKEN", githubToken).
 		WithMountedDirectory("/artifacts", artifacts).
 		WithWorkdir("/artifacts")
 
+	// List artifacts in Go and pass them as arguments, so neither the version
+	// nor a filename is ever interpreted by a shell.
+	files, err := artifacts.Entries(ctx)
+	if err != nil {
+		return fmt.Errorf("failed to list release artifacts: %w", err)
+	}
+	uploadArgs := append([]string{"gh", "release", "upload", version}, files...)
+	uploadArgs = append(uploadArgs, "--repo", repo)
+
 	// Create draft release with all artifacts
 	fmt.Printf("Creating GitHub release %s...\n", version)
-	_, err := gh.
+	_, err = gh.
 		WithExec([]string{
 			"gh", "release", "create", version,
 			"--repo", repo,
@@ -41,10 +51,7 @@ func (m *Shipyard) PublishGitHub(
 			"--title", version,
 			"--notes", "Release notes will be generated...",
 		}).
-		WithExec([]string{
-			"sh", "-c",
-			"gh release upload " + version + " * --repo " + repo,
-		}).
+		WithExec(uploadArgs).
 		Sync(ctx)
 
 	if err != nil {
@@ -98,7 +105,7 @@ func (m *Shipyard) generateReleaseNotes(
 	}
 
 	notes, err := dag.Container().
-		From("alpine:latest").
+		From(AlpineImage).
 		WithMountedDirectory("/artifacts", artifacts).
 		WithMountedDirectory("/work", source).
 		WithWorkdir("/work").
@@ -137,7 +144,7 @@ func (m *Shipyard) PublishHomebrew(
 	// Update tap repository
 	fmt.Printf("Updating Homebrew tap...\n")
 	git := dag.Container().
-		From("alpine/git:latest").
+		From(GitImage).
 		WithExec([]string{"apk", "add", "--no-cache", "ruby"}).
 		WithSecretVariable("GITHUB_TOKEN", githubToken).
 		WithWorkdir("/work").
@@ -246,14 +253,23 @@ func (m *Shipyard) PublishNPM(
 ) error {
 	versionNum := strings.TrimPrefix(version, "v")
 
+	// Embed release checksums so the postinstall script can verify the binary
+	checksums, err := m.extractChecksums(ctx, artifacts)
+	if err != nil {
+		return fmt.Errorf("failed to extract checksums: %w", err)
+	}
+
 	// Create npm package structure
 	fmt.Printf("Creating npm package...\n")
-	npmPackage := m.createNPMPackage(ctx, version)
+	npmPackage, err := m.createNPMPackage(ctx, version, checksums)
+	if err != nil {
+		return err
+	}
 
 	// Publish to npm via OIDC trusted publishing
 	fmt.Printf("Publishing to npm...\n")
 	publisher := dag.Container().
-		From("node:24-alpine").
+		From(NodeImage).
 		WithEnvVariable("ACTIONS_ID_TOKEN_REQUEST_URL", oidcTokenUrl).
 		WithEnvVariable("GITHUB_ACTIONS", "true").
 		WithEnvVariable("NPM_CONFIG_PROVENANCE", "true").
@@ -263,7 +279,7 @@ func (m *Shipyard) PublishNPM(
 		WithExec([]string{"npm", "install", "--global", "npm@11.5.1"}).
 		WithExec([]string{"npm", "publish", "--access", "public", "--provenance"})
 
-	_, err := publisher.Sync(ctx)
+	_, err = publisher.Sync(ctx)
 	if err != nil {
 		return fmt.Errorf("failed to publish npm package: %w", err)
 	}
@@ -273,7 +289,7 @@ func (m *Shipyard) PublishNPM(
 }
 
 // createNPMPackage creates the npm package directory structure
-func (m *Shipyard) createNPMPackage(ctx context.Context, version string) *dagger.Directory {
+func (m *Shipyard) createNPMPackage(ctx context.Context, version string, checksums map[string]string) (*dagger.Directory, error) {
 	versionNum := strings.TrimPrefix(version, "v")
 
 	packageJSON := fmt.Sprintf(`{
@@ -303,7 +319,10 @@ func (m *Shipyard) createNPMPackage(ctx context.Context, version string) *dagger
   }
 }`, versionNum)
 
-	installScript := m.generateInstallScript(version)
+	installScript, err := m.generateInstallScript(version, checksums)
+	if err != nil {
+		return nil, err
+	}
 	readme := m.generateNPMReadme(version)
 
 	binWrapper := `#!/usr/bin/env node
@@ -336,17 +355,30 @@ process.exit(result.status || 0);
 		WithNewFile("package.json", packageJSON).
 		WithNewFile("install.js", installScript).
 		WithNewFile("README.md", readme).
-		WithNewFile("bin/shipyard", binWrapper)
+		WithNewFile("bin/shipyard", binWrapper), nil
 }
 
 // generateInstallScript creates the npm postinstall script
-func (m *Shipyard) generateInstallScript(version string) string {
-	return fmt.Sprintf(`const fs = require('fs');
+// The release checksums are embedded in the published (provenance-signed) npm
+// package, so the downloaded archive is verified against values that did not
+// come from the same place as the archive itself.
+func (m *Shipyard) generateInstallScript(version string, checksums map[string]string) (string, error) {
+	checksumsJSON, err := json.Marshal(checksums)
+	if err != nil {
+		return "", fmt.Errorf("failed to encode checksums: %w", err)
+	}
+	versionJSON, err := json.Marshal(version)
+	if err != nil {
+		return "", fmt.Errorf("failed to encode version: %w", err)
+	}
+	return fmt.Sprintf(`const crypto = require('crypto');
+const fs = require('fs');
 const path = require('path');
 const tar = require('tar');
 const AdmZip = require('adm-zip');
 
-const version = '%s';
+const version = %s;
+const checksums = %s;
 const binDir = path.join(__dirname, 'bin');
 const binName = '.shipyard-binary' + (process.platform === 'win32' ? '.exe' : '');
 const binPath = path.join(binDir, binName);
@@ -378,6 +410,19 @@ console.log('Downloading shipyard binary for', platform);
   }
 
   const buffer = Buffer.from(await res.arrayBuffer());
+
+  const expected = checksums[filename];
+  if (!expected) {
+    console.error('No checksum known for', filename, '- refusing to install');
+    process.exit(1);
+  }
+  const actual = crypto.createHash('sha256').update(buffer).digest('hex');
+  if (actual !== expected) {
+    console.error('Checksum mismatch for', filename);
+    console.error('  expected:', expected);
+    console.error('  actual:  ', actual);
+    process.exit(1);
+  }
 
   // Ensure bin directory exists
   if (!fs.existsSync(binDir)) {
@@ -416,7 +461,7 @@ console.log('Downloading shipyard binary for', platform);
   console.error('Download failed:', err.message);
   process.exit(1);
 });
-`, version)
+`, string(versionJSON), string(checksumsJSON)), nil
 }
 
 // generateNPMReadme creates the npm package README
@@ -513,7 +558,7 @@ func (m *Shipyard) buildDockerImageWithPlatform(
 	versionNum := strings.TrimPrefix(version, "v")
 
 	return dag.Container(dagger.ContainerOpts{Platform: platform}).
-		From("alpine:latest").
+		From(AlpineImage).
 		WithFile("/usr/local/bin/shipyard", buildArtifacts.File(binaryPath)).
 		WithExec([]string{"chmod", "+x", "/usr/local/bin/shipyard"}).
 		WithEntrypoint([]string{"shipyard"}).

@@ -3,6 +3,7 @@ package consignment
 import (
 	"crypto/rand"
 	"fmt"
+	"strings"
 	"time"
 )
 
@@ -25,4 +26,28 @@ func GenerateID(timestamp time.Time) (string, error) {
 	}
 
 	return fmt.Sprintf("%s-%s", dateTime, string(randomBytes)), nil
+}
+
+// ValidateID ensures a consignment ID is safe to use as a file name inside the
+// consignments directory. IDs come from user-editable frontmatter and CLI flags
+// and are joined into file paths, so anything that could escape the directory
+// (path separators, "..", absolute paths) is rejected.
+func ValidateID(id string) error {
+	if id == "" {
+		return fmt.Errorf("consignment ID is required")
+	}
+	if len(id) > 128 {
+		return fmt.Errorf("invalid consignment ID %q: longer than 128 characters", id)
+	}
+	if strings.Contains(id, "..") {
+		return fmt.Errorf("invalid consignment ID %q: must not contain \"..\"", id)
+	}
+	for i, r := range id {
+		isAlnum := (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9')
+		if isAlnum || (i > 0 && (r == '-' || r == '_' || r == '.')) {
+			continue
+		}
+		return fmt.Errorf("invalid consignment ID %q: only letters, digits, '-', '_' and '.' are allowed, and it must start with a letter or digit", id)
+	}
+	return nil
 }

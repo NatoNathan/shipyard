@@ -481,6 +481,71 @@ func TestVersionCommand_HistoryArchival(t *testing.T) {
 }
 
 // TestVersionCommand_ConsignmentDeletion tests deletion of processed consignments
+func TestVersionCommand_RejectsPathTraversalConsignmentID(t *testing.T) {
+	tempDir := t.TempDir()
+	initGitRepo(t, tempDir)
+
+	versionFile := filepath.Join(tempDir, "version.go")
+	require.NoError(t, os.WriteFile(versionFile, []byte("package main\n\nconst Version = \"1.0.0\"\n"), 0644))
+	require.NoError(t, os.WriteFile(filepath.Join(tempDir, "go.mod"), []byte("module example.com/test\n\ngo 1.21\n"), 0644))
+	require.NoError(t, runInit(tempDir, InitOptions{Yes: true}))
+
+	// A file outside the consignments directory that a malicious ID targets.
+	victim := filepath.Join(tempDir, "IMPORTANT.md")
+	require.NoError(t, os.WriteFile(victim, []byte("keep me"), 0644))
+
+	evil := `---
+id: ../../IMPORTANT
+packages:
+  - test
+changeType: patch
+timestamp: 2026-01-30T00:00:00Z
+---
+Looks like a harmless fix.
+`
+	require.NoError(t, os.WriteFile(filepath.Join(tempDir, ".shipyard", "consignments", "evil.md"), []byte(evil), 0644))
+
+	_ = runVersionInDir(tempDir, &VersionCommandOptions{NoCommit: true, NoTag: true})
+
+	_, err := os.Stat(victim)
+	assert.NoError(t, err, "a consignment ID must not be able to delete files outside the consignments directory")
+
+	content, err := os.ReadFile(versionFile)
+	require.NoError(t, err)
+	assert.Contains(t, string(content), `const Version = "1.0.0"`, "an invalid consignment must not trigger a version bump")
+}
+
+func TestVersionCommand_NoTemplatesConfigured(t *testing.T) {
+	tempDir := t.TempDir()
+	initGitRepo(t, tempDir)
+
+	require.NoError(t, os.MkdirAll(filepath.Join(tempDir, ".shipyard", "consignments"), 0755))
+	cfg := "packages:\n  - name: app\n    path: ./\n    ecosystem: npm\n"
+	require.NoError(t, os.WriteFile(filepath.Join(tempDir, ".shipyard", "shipyard.yaml"), []byte(cfg), 0644))
+	require.NoError(t, os.WriteFile(filepath.Join(tempDir, ".shipyard", "history.json"), []byte("[]"), 0644))
+	require.NoError(t, os.WriteFile(filepath.Join(tempDir, "package.json"), []byte(`{"name":"app","version":"1.0.0"}`), 0644))
+
+	c := `---
+id: 20260101-000000-abcdef
+timestamp: 2026-01-01T00:00:00Z
+packages: [app]
+changeType: patch
+---
+
+A fix
+`
+	require.NoError(t, os.WriteFile(filepath.Join(tempDir, ".shipyard", "consignments", "20260101-000000-abcdef.md"), []byte(c), 0644))
+
+	require.NotPanics(t, func() {
+		err := runVersionInDir(tempDir, &VersionCommandOptions{NoCommit: true, NoTag: true})
+		require.NoError(t, err)
+	})
+
+	content, err := os.ReadFile(filepath.Join(tempDir, "package.json"))
+	require.NoError(t, err)
+	assert.Contains(t, string(content), `"version":"1.0.1"`)
+}
+
 func TestVersionCommand_ConsignmentDeletion(t *testing.T) {
 	t.Run("delete after successful processing", func(t *testing.T) {
 		t.Skip("Implementation pending")

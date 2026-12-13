@@ -2,6 +2,7 @@ package config
 
 import (
 	"fmt"
+	"path/filepath"
 	"sort"
 	"strings"
 )
@@ -294,6 +295,15 @@ func (p *Package) Validate() error {
 	}
 	if p.Path == "" {
 		return fmt.Errorf("package path is required")
+	}
+	// Package paths are joined onto the project root and then written to
+	// (version files, CHANGELOG.md), so they must stay inside the project.
+	if filepath.IsAbs(p.Path) || strings.HasPrefix(p.Path, "/") || strings.HasPrefix(p.Path, `\`) || filepath.VolumeName(p.Path) != "" {
+		return fmt.Errorf("package %q: path %q must be relative to the project root", p.Name, p.Path)
+	}
+	clean := filepath.Clean(filepath.FromSlash(p.Path))
+	if clean == ".." || strings.HasPrefix(clean, ".."+string(filepath.Separator)) {
+		return fmt.Errorf("package %q: path %q must not point outside the project root", p.Name, p.Path)
 	}
 	return p.validateEcosystemSettings()
 }

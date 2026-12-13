@@ -2,6 +2,24 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.7.5] - 2026-12-13
+**Package**: shipyard
+
+### Bug Fixes
+- Harden the release pipeline: pin release container images by digest, reject malformed release versions, and stop passing the version through a shell when uploading release assets.
+
+## [0.7.4] - 2026-12-13
+**Package**: shipyard
+
+### Bug Fixes
+- Release archives and Docker images now carry GitHub build provenance attestations, verifiable with `gh attestation verify`. The release workflow builds once, attests those exact files, then publishes them.
+
+## [0.7.3] - 2026-12-13
+**Package**: shipyard
+
+### Bug Fixes
+- Security hardening: reject consignment IDs that could escape the consignments directory (path traversal that could delete files during `shipyard version`), require package paths to stay inside the project root, refuse to send template auth tokens over plain HTTP, fix a nil-pointer crash in `shipyard version` when no changelog template is configured, and update Go to 1.26.12 and go-git/x/net/x/crypto to fix known vulnerabilities.
+
 ## [0.7.2] - 2026-07-04
 **Package**: shipyard
 

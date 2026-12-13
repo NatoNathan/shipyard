@@ -343,7 +343,7 @@ func runVersionWithDir(projectPath string, opts *VersionCommandOptions) (err err
 		}
 
 		templateSource := "changelog"
-		if cfg.Templates.Changelog.Source != "" {
+		if cfg.Templates.Changelog != nil && cfg.Templates.Changelog.Source != "" {
 			templateSource = cfg.Templates.Changelog.Source
 		}
 

@@ -66,6 +66,9 @@ func ReadConsignment(path string) (*Consignment, error) {
 	if c.ID == "" {
 		return nil, fmt.Errorf("missing required field: id")
 	}
+	if err := ValidateID(c.ID); err != nil {
+		return nil, err
+	}
 	if len(c.Packages) == 0 {
 		return nil, fmt.Errorf("missing required field: packages")
 	}

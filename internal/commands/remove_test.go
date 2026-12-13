@@ -125,3 +125,20 @@ func TestRemove_AllEmpty(t *testing.T) {
 	err := runRemoveWithDir(dir, opts)
 	assert.NoError(t, err)
 }
+
+func TestRemove_ByID_RejectsPathTraversal(t *testing.T) {
+	dir := setupRemoveTestProject(t)
+	victim := filepath.Join(dir, "IMPORTANT.md")
+	require.NoError(t, os.WriteFile(victim, []byte("keep me"), 0644))
+
+	opts := &RemoveCommandOptions{
+		IDs:   []string{"../../IMPORTANT"},
+		Quiet: true,
+	}
+	err := runRemoveWithDir(dir, opts)
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "invalid consignment ID")
+
+	_, err = os.Stat(victim)
+	assert.NoError(t, err, "file outside the consignments directory must not be deleted")
+}

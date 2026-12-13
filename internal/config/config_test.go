@@ -442,3 +442,21 @@ func TestPackage_IsTagOnly(t *testing.T) {
 		})
 	}
 }
+
+func TestPackage_Validate_PathMustStayInProject(t *testing.T) {
+	ok := []string{".", "./", "pkg/core", "./services/api", "a/../b"}
+	for _, p := range ok {
+		t.Run("ok/"+p, func(t *testing.T) {
+			pkg := Package{Name: "x", Path: p}
+			assert.NoError(t, pkg.Validate())
+		})
+	}
+
+	bad := []string{"..", "../", "../sibling", "pkg/../../out", "/etc", `\\server\share`}
+	for _, p := range bad {
+		t.Run("bad", func(t *testing.T) {
+			pkg := Package{Name: "x", Path: p}
+			assert.Error(t, pkg.Validate(), "path %q should be rejected", p)
+		})
+	}
+}
