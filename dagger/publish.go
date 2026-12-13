@@ -361,13 +361,17 @@ func (m *Shipyard) generateInstallScript(version string, checksums map[string]st
 	if err != nil {
 		return "", fmt.Errorf("failed to encode checksums: %w", err)
 	}
+	versionJSON, err := json.Marshal(version)
+	if err != nil {
+		return "", fmt.Errorf("failed to encode version: %w", err)
+	}
 	return fmt.Sprintf(`const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const tar = require('tar');
 const AdmZip = require('adm-zip');
 
-const version = '%s';
+const version = %s;
 const checksums = %s;
 const binDir = path.join(__dirname, 'bin');
 const binName = '.shipyard-binary' + (process.platform === 'win32' ? '.exe' : '');
@@ -451,7 +455,7 @@ console.log('Downloading shipyard binary for', platform);
   console.error('Download failed:', err.message);
   process.exit(1);
 });
-`, version, string(checksumsJSON)), nil
+`, string(versionJSON), string(checksumsJSON)), nil
 }
 
 // generateNPMReadme creates the npm package README
