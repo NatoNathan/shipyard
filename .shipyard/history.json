@@ -220,5 +220,18 @@
         "changeType": "patch"
       }
     ]
+  },
+  {
+    "version": "0.7.4",
+    "package": "shipyard",
+    "tag": "v0.7.4",
+    "timestamp": "2026-12-13T13:54:01.415890076Z",
+    "consignments": [
+      {
+        "id": "20261213-131853-7dob58",
+        "summary": "Release archives and Docker images now carry GitHub build provenance attestations, verifiable with `gh attestation verify`. The release workflow builds once, attests those exact files, then publishes them.",
+        "changeType": "patch"
+      }
+    ]
   }
 ]

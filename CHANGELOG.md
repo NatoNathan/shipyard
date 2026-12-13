@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.7.4] - 2026-12-13
+**Package**: shipyard
+
+### Bug Fixes
+- Release archives and Docker images now carry GitHub build provenance attestations, verifiable with `gh attestation verify`. The release workflow builds once, attests those exact files, then publishes them.
+
 ## [0.7.3] - 2026-12-13
 **Package**: shipyard
 
