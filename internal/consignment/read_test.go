@@ -332,3 +332,34 @@ func TestReadConsignment_RejectsPathTraversalID(t *testing.T) {
 		})
 	}
 }
+
+// Regression: with CRLF line endings the frontmatter delimiter check failed and
+// the whole YAML block ended up in the summary.
+func TestReadConsignment_CRLF(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "c.md")
+	content := "---\r\nid: 20260101-000000-aaaaaa\r\ntimestamp: 2026-01-01T00:00:00Z\r\npackages: [core]\r\nchangeType: minor\r\n---\r\n\r\nCore feature\r\nsecond line\r\n"
+	require.NoError(t, os.WriteFile(path, []byte(content), 0644))
+
+	c, err := ReadConsignment(path)
+	require.NoError(t, err)
+	assert.Equal(t, "Core feature\nsecond line", c.Summary)
+}
+
+// Releases must not silently drop an invalid consignment.
+func TestReadPendingConsignments_FailsOnInvalidFile(t *testing.T) {
+	dir := t.TempDir()
+	valid := "---\nid: 20260101-000000-aaaaaa\ntimestamp: 2026-01-01T00:00:00Z\npackages: [core]\nchangeType: minor\n---\n\nOk\n"
+	invalid := "---\nid: 20260101-000000-bbbbbb\ntimestamp: 2026-01-01T00:00:00Z\npackages: [core]\nchangeType: Minor\n---\n\nTypo in change type\n"
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "a.md"), []byte(valid), 0644))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "b.md"), []byte(invalid), 0644))
+
+	_, err := ReadPendingConsignments(dir, nil)
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "b.md")
+	assert.Contains(t, err.Error(), "invalid changeType")
+
+	require.NoError(t, os.Remove(filepath.Join(dir, "b.md")))
+	cs, err := ReadPendingConsignments(dir, []string{"core"})
+	require.NoError(t, err)
+	assert.Len(t, cs, 1)
+}

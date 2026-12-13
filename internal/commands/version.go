@@ -116,11 +116,7 @@ func runVersionWithDir(projectPath string, opts *VersionCommandOptions) (err err
 	// 2. Read pending consignments
 	consignmentsDir := filepath.Join(projectPath, cfg.Consignments.Path)
 	var consignments []*consignment.Consignment
-	if len(opts.Packages) > 0 {
-		consignments, err = consignment.ReadAllConsignmentsFiltered(consignmentsDir, opts.Packages)
-	} else {
-		consignments, err = consignment.ReadAllConsignments(consignmentsDir)
-	}
+	consignments, err = consignment.ReadPendingConsignments(consignmentsDir, opts.Packages)
 	if err != nil {
 		return fmt.Errorf("failed to read consignments: %w", err)
 	}
@@ -163,6 +159,14 @@ func runVersionWithDir(projectPath string, opts *VersionCommandOptions) (err err
 		return nil
 	}
 
+	// Refuse to start if unrelated changes are staged: they would end up in
+	// the release commit.
+	if !opts.NoCommit {
+		if err := git.EnsureNothingStaged(projectPath); err != nil {
+			return err
+		}
+	}
+
 	// 6. Apply version bumps to files
 	tx := newFileTransaction()
 	var originalHeadSet bool
@@ -192,11 +196,12 @@ func runVersionWithDir(projectPath string, opts *VersionCommandOptions) (err err
 		}
 	}()
 
-	// Build version map with new versions for context
-	allNewVersions := make(map[string]semver.Version)
+	// Build version map for context: new versions where bumped, current otherwise
+	newVersions := make(map[string]semver.Version)
 	for pkgName, pkgBump := range versionBumps {
-		allNewVersions[pkgName] = pkgBump.NewVersion
+		newVersions[pkgName] = pkgBump.NewVersion
 	}
+	allNewVersions := mergeVersions(currentVersions, newVersions)
 
 	for _, pkg := range cfg.Packages {
 		bump, hasBump := versionBumps[pkg.Name]
@@ -420,13 +425,26 @@ func runVersionWithDir(projectPath string, opts *VersionCommandOptions) (err err
 		if err := tx.Backup(prereleaseStatePath); err != nil {
 			return err
 		}
-		if err := prerelease.DeleteState(prereleaseStatePath); err != nil {
-			return fmt.Errorf("failed to delete prerelease state: %w", err)
+		// Only the packages released now leave pre-release; others (e.g. when
+		// run with --package) keep their stage and counter.
+		state, err := prerelease.ReadState(prereleaseStatePath)
+		if err != nil {
+			return fmt.Errorf("failed to read prerelease state: %w", err)
+		}
+		for pkgName := range versionBumps {
+			delete(state.Packages, pkgName)
+		}
+		if len(state.Packages) == 0 {
+			if err := prerelease.DeleteState(prereleaseStatePath); err != nil {
+				return fmt.Errorf("failed to delete prerelease state: %w", err)
+			}
+			if opts.Verbose {
+				fmt.Println(ui.Dimmed("Deleted .shipyard/prerelease.yml"))
+			}
+		} else if err := prerelease.WriteState(prereleaseStatePath, state); err != nil {
+			return fmt.Errorf("failed to update prerelease state: %w", err)
 		}
 		filesToStage = append(filesToStage, prereleaseStatePath)
-		if opts.Verbose {
-			fmt.Println(ui.Dimmed("Deleted .shipyard/prerelease.yml"))
-		}
 	}
 
 	shouldCommit := !opts.NoCommit && len(filesToStage) > 0
