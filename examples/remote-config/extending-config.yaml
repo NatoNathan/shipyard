@@ -8,14 +8,17 @@
 # - Adding local packages to remote packages
 # - Customizing templates while keeping base metadata
 #
-# Documentation: https://shipyard.tamez.dev/docs/config
-# Remote Config: https://shipyard.tamez.dev/docs/remote-config
+# STATUS: NOT IMPLEMENTED YET. Shipyard parses `extends` but never fetches or
+# merges the remote config, so today only this local file is used. This file
+# shows the planned shape.
+#
+# Documentation: ../../docs/configuration.md
 
 # Remote Configuration Extension
 # This project extends the organization's base configuration
 extends:
   # Public base configuration (no auth required)
-  - "https://configs.acme-corp.com/shipyard/base.yaml"
+  - url: "https://configs.acme-corp.com/shipyard/base.yaml"
 
   # Or: Git repository (recommended)
   # - "git@github.com:acme-corp/configs.git#shipyard/base.yaml@v1.0.0"
@@ -71,7 +74,8 @@ templates:
   # Inherited from base config
 
   # Override tag format for local needs
-  tagName: "frontend/{{.Package}}/v{{.Version}}"
+  tagName:
+    inline: "frontend/{{.Package}}/v{{.Version}}"
 
   # Keep base release notes template (don't override)
   # Inherited from base config
@@ -79,7 +83,6 @@ templates:
 # Local GitHub Configuration
 # Override base config's GitHub settings
 github:
-  enabled: true
   owner: "acme-corp"
   repo: "frontend-platform"
 
@@ -107,9 +110,9 @@ github:
 #    - Merged result: {changelog: "..." (base), tagName: "frontend/..." (local), releaseNotes: "..." (base)}
 #
 # 3. Scalars are OVERWRITTEN (local replaces remote):
-#    - Base github.enabled: false
-#    - Local github.enabled: true
-#    - Merged result: true
+#    - Base github.repo: "shared"
+#    - Local github.repo: "web"
+#    - Merged result: "web"
 #
 # ==============================================================================
 #
@@ -171,13 +174,13 @@ github:
 #    # Should show both base and local packages
 #
 # 3. Verify templates:
-#    $ shipyard add --package web-app --summary "Test" --bump patch \
+#    $ shipyard add --package web-app --summary "Test" --type patch \
 #      --metadata author="dev@example.com" --metadata team="frontend"
 #    $ shipyard version --package web-app --dry-run
 #    # Check generated changelog and tag format
 #
 # 4. Verify metadata validation:
-#    $ shipyard add --package web-app --summary "Test" --bump patch
+#    $ shipyard add --package web-app --summary "Test" --type patch
 #    # Should prompt for required fields from base config (author)
 #
 # ==============================================================================

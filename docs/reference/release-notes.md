@@ -77,6 +77,8 @@ shipyard release-notes --filter team=platform --filter scope=api
 ### `--template <name>`
 
 Specify which template to use. Can be a builtin name or path to a `.tmpl` file.
+Without it, the built-in release notes template is used: `templates.releaseNotes` in
+`shipyard.yaml` is not read by this command yet.
 
 ```bash
 shipyard release-notes --template builtin:grouped

@@ -64,7 +64,7 @@ git push origin feature/user-auth
 git checkout main
 git pull
 shipyard version
-git push --tags
+git push origin HEAD --tags
 ```
 
 ### Hotfix Workflow
@@ -119,7 +119,7 @@ shipyard version --preview
 shipyard version
 
 # 7. Push all tags
-git push --tags
+git push origin HEAD --tags
 
 # 8. Release packages individually
 shipyard release --package api
@@ -139,8 +139,8 @@ packages:
     path: packages/sdk
     ecosystem: npm
     dependencies:
-      - name: api
-        type: linked
+      - package: api
+        strategy: linked
 ```
 
 ```bash
@@ -157,7 +157,7 @@ shipyard version --preview
 shipyard version
 
 # 4. Both packages versioned together
-git push --tags
+git push origin HEAD --tags
 ```
 
 ### Independent Package Workflow
@@ -193,7 +193,7 @@ shipyard status
 shipyard version
 
 # 4. Selective releases based on priority
-git push --tags
+git push origin HEAD --tags
 
 # Critical packages first
 shipyard release --package api
@@ -235,53 +235,49 @@ shipyard release
 
 ### Pre-release Workflow
 
+Pre-release commands are subcommands of `version`. Stages come from `prerelease.stages` in
+`shipyard.yaml` (for example alpha, beta, rc); there is no `--identifier` flag.
+
 ```bash
-# 1. Create snapshot for testing
-shipyard snapshot --package my-api
-# Creates: 1.2.3-20240315120000
+# 1. Pending consignments decide the target (here a minor: 1.2.3 -> 1.3.0)
+shipyard version prerelease --package my-api
+# Creates: 1.3.0-alpha.1 (lowest-order stage)
 
-# 2. Test snapshot version
+# 2. More fixes, same stage: the counter increments, the target stays 1.3.0
+shipyard add --package my-api --type patch --summary "Fix alpha issue"
+shipyard version prerelease --package my-api
+# Creates: 1.3.0-alpha.2
 
-# 3. If testing passes, promote to stable
-shipyard promote --package my-api
-# Creates: 1.2.3
+# 3. Advance to the next stage
+shipyard version promote --package my-api
+# Creates: 1.3.0-beta.1
 
-# Alternative: Named pre-releases
-shipyard prerelease --package my-api --identifier beta
-# Creates: 1.2.3-beta.1
+# 4. Release the stable version
+shipyard version --package my-api
+# Creates: 1.3.0 (the pre-release's target, not 1.4.0)
 
-# Increment beta
-shipyard prerelease --package my-api --identifier beta
-# Creates: 1.2.3-beta.2
-
-# Promote when ready
-shipyard promote --package my-api
-# Creates: 1.2.3
+# Ad-hoc test build, independent of stages
+shipyard version snapshot --package my-api
+# Creates: 1.3.0-snapshot.20240315-120000
 ```
+
+A pre-release sits in front of its target, so `version` releases that target (npm `semver.inc` rule).
+Only a pending change bigger than the target moves it, for example a major consignment turns a
+`1.3.0-rc.1` target into `2.0.0`. Versions before v0.7.6 skipped past the target.
 
 ### Release Candidate Workflow
 
+With stages `rc` only (or after promoting to rc):
+
 ```bash
-# 1. Add all changes for release
 shipyard add --type minor --summary "Feature complete"
-
-# 2. Create RC1
-shipyard prerelease --identifier rc
-# Creates: 1.3.0-rc.1
-
-# 3. Deploy and test RC1
-
-# 4. If issues found, fix and create RC2
+shipyard version prerelease          # 1.3.0-rc.1
+# deploy and test
 shipyard add --type patch --summary "Fix RC1 issues"
-shipyard prerelease --identifier rc
-# Creates: 1.3.0-rc.2
-
-# 5. When RC passes testing, promote
-shipyard promote
-# Creates: 1.3.0
-
-# 6. Release to production
-git push --tags
+shipyard version prerelease          # 1.3.0-rc.2
+# when it passes
+shipyard version                     # 1.3.0
+git push origin HEAD --tags
 shipyard release
 ```
 
@@ -290,7 +286,7 @@ shipyard release
 ```bash
 # 1. Version and create draft release
 shipyard version
-git push --tags
+git push origin HEAD --tags
 
 shipyard release --draft
 
@@ -304,6 +300,11 @@ shipyard release --draft
 
 ### GitHub Actions - Basic
 
+Things these examples rely on: the runner needs the `shipyard` binary, a full checkout with tags
+(`fetch-depth: 0`), a git identity for the version commit, `contents: write` to push, and
+`github.owner`/`github.repo` in `shipyard.yaml` for `shipyard release`. If branch protection blocks
+pushes from Actions, use a GitHub App token instead of `GITHUB_TOKEN`.
+
 ```yaml
 name: Release
 
@@ -311,40 +312,52 @@ on:
   push:
     branches: [main]
 
+permissions:
+  contents: write
+
 jobs:
   release:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+
+      - name: Install shipyard
+        run: curl -sSL https://raw.githubusercontent.com/natonathan/shipyard/main/install.sh | INSTALL_DIR="$HOME/.local/bin" sh
 
       - name: Check for pending consignments
         id: check
         run: |
-          if [ -n "$(ls -A .shipyard/consignments/)" ]; then
-            echo "has_consignments=true" >> $GITHUB_OUTPUT
+          if ls .shipyard/consignments/*.md >/dev/null 2>&1; then
+            echo "has_consignments=true" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Apply versions
         if: steps.check.outputs.has_consignments == 'true'
         run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           shipyard version
 
-      - name: Push tags
+      - name: Push commit and tags
         if: steps.check.outputs.has_consignments == 'true'
-        run: |
-          git push --tags
+        run: git push --atomic origin HEAD $(git tag --points-at HEAD | sed 's#^#refs/tags/#')
 
       - name: Create releases
         if: steps.check.outputs.has_consignments == 'true'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          for pkg in $(shipyard status --json | jq -r '.packages[].name'); do
-            shipyard release --package $pkg
+          # Each tag on the version commit maps to one package in history.json
+          for tag in $(git tag --points-at HEAD); do
+            pkg=$(jq -r --arg t "$tag" '.[] | select(.tag == $t) | .package' .shipyard/history.json)
+            shipyard release --package "$pkg" --tag "$tag"
           done
 ```
+
+Don't use `shipyard status` to find what to release after `version`: once consignments are
+processed it has nothing pending.
 
 ### GitHub Actions - With Validation
 
@@ -359,18 +372,24 @@ jobs:
   validate:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
-      - name: Validate Shipyard configuration
+      - name: Install shipyard
+        run: curl -sSL https://raw.githubusercontent.com/natonathan/shipyard/main/install.sh | INSTALL_DIR="$HOME/.local/bin" sh
+
+      - name: Validate Shipyard configuration and consignments
         run: shipyard validate
 
       - name: Check consignment required
+        env:
+          BASE: origin/${{ github.base_ref }}
         run: |
-          # Check if code changed (not just docs)
-          if git diff --name-only origin/main | grep -v "^docs/"; then
-            # Ensure at least one consignment exists
-            if [ -z "$(ls -A .shipyard/consignments/)" ]; then
-              echo "Error: Code changes require a consignment"
+          # Code changed (not just docs) but this PR adds no consignment?
+          if git diff --name-only "$BASE"...HEAD | grep -qv '^docs/'; then
+            if [ -z "$(git diff --name-only --diff-filter=A "$BASE"...HEAD -- .shipyard/consignments/)" ]; then
+              echo "Error: Code changes require a consignment (shipyard add)"
               exit 1
             fi
           fi
@@ -381,6 +400,8 @@ jobs:
 
 ### GitHub Actions - Monorepo
 
+Same setup as the basic example; `--package` limits which consignments are processed.
+
 ```yaml
 name: Release Monorepo
 
@@ -388,45 +409,49 @@ on:
   workflow_dispatch:
     inputs:
       packages:
-        description: 'Packages to release (comma-separated, or "all")'
-        required: true
-        default: 'all'
+        description: 'Packages to release (space-separated, empty for all)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
 
 jobs:
   release:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
-      - name: Apply versions
-        run: |
-          if [ "${{ inputs.packages }}" = "all" ]; then
-            shipyard version
-          else
-            for pkg in $(echo "${{ inputs.packages }}" | tr ',' ' '); do
-              shipyard version --package $pkg
-            done
-          fi
+      - name: Install shipyard
+        run: curl -sSL https://raw.githubusercontent.com/natonathan/shipyard/main/install.sh | INSTALL_DIR="$HOME/.local/bin" sh
 
-      - name: Push tags
-        run: git push --tags
+      - name: Apply versions
+        env:
+          PACKAGES: ${{ inputs.packages }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          args=()
+          for pkg in $PACKAGES; do args+=(--package "$pkg"); done
+          shipyard version "${args[@]}"
+
+      - name: Push commit and tags
+        run: git push --atomic origin HEAD $(git tag --points-at HEAD | sed 's#^#refs/tags/#')
 
       - name: Create releases
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if [ "${{ inputs.packages }}" = "all" ]; then
-            for pkg in $(shipyard status --json | jq -r '.packages[].name'); do
-              shipyard release --package $pkg || echo "Package $pkg already released"
-            done
-          else
-            for pkg in $(echo "${{ inputs.packages }}" | tr ',' ' '); do
-              shipyard release --package $pkg
-            done
-          fi
+          for tag in $(git tag --points-at HEAD); do
+            pkg=$(jq -r --arg t "$tag" '.[] | select(.tag == $t) | .package' .shipyard/history.json)
+            shipyard release --package "$pkg" --tag "$tag"
+          done
 ```
+
+The `inputs.packages` value goes through an environment variable, not straight into the script, so
+a crafted input can't inject shell.
 
 ### GitLab CI
 
@@ -449,7 +474,7 @@ release:
     - git config user.name "GitLab CI"
     - git config user.email "ci@gitlab.com"
     - shipyard version
-    - git push --tags
+    - git push origin HEAD --tags
     - |
       for pkg in $(shipyard status --json | jq -r '.packages[].name'); do
         shipyard release --package $pkg
@@ -548,7 +573,7 @@ git push origin feature/new-api
 git checkout main
 git pull
 shipyard version
-git push --tags
+git push origin HEAD --tags
 ```
 
 ### Release Manager Workflow
@@ -613,7 +638,7 @@ git push
 git pull
 shipyard status  # See all accumulated changes
 shipyard version # Version all packages
-git push --tags
+git push origin HEAD --tags
 ```
 
 ## Best Practices

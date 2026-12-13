@@ -30,6 +30,9 @@ Custom template configurations:
 
 ### Remote Configuration
 
+> **Not implemented yet.** Shipyard parses `extends` but never fetches or merges the remote file, so
+> these two examples show the planned shape only. Today only the local config is used.
+
 Extending and sharing configurations:
 
 - **[Base Config](./remote-config/base-config.yaml)** - Shared configuration for teams
@@ -167,37 +170,34 @@ Use when you want custom changelog/release note formats:
 
 ```yaml
 templates:
-  # Inline template (multiline YAML string)
-  changelog: |
-    # Changelog for {{.Package}}
+  # Each template is a map: source (builtin, file path, URL) or inline
+  changelog:
+    source: builtin:keepachangelog     # changelog reads source only, not inline
 
-    Version {{.Version}}
-
-    {{range .Consignments}}
-    - [{{.ChangeType | upper}}] {{.Summary}}
-    {{end}}
-
-  # Simple tag format
-  tagName: "{{.Package}}/v{{.Version}}"
+  # Per-package tag format
+  tagName:
+    inline: "{{.Package}}/v{{.Version}}"
 ```
 
 **See**: [template examples](./templates/)
 
 ### Pattern: Remote Configuration
 
-Use when sharing configurations across teams:
+Planned, not implemented yet (see above). The intended shape:
 
 ```yaml
 extends:
   # Public config
-  - "https://configs.example.com/shipyard-base.yaml"
+  - url: "https://configs.example.com/shipyard-base.yaml"
 
   # Private config (with auth)
   - url: "https://api.internal.com/config.yaml"
     auth: "env:CONFIG_TOKEN"
 
   # Git repository config
-  - "git@github.com:org/configs.git#shipyard/base.yaml@v1.0.0"
+  - git: "git@github.com:org/configs.git"
+    path: "shipyard/base.yaml"
+    ref: "v1.0.0"
 
 # Local packages append to remote packages
 packages:
@@ -212,9 +212,8 @@ packages:
 
 For complete documentation, see:
 
-- **[Quickstart Guide](../docs/quickstart.md)** - Getting started tutorial
-- **[Configuration Schema](https://shipyard.tamez.dev/docs/config)** - Full schema reference
-- **[CLI Interface](https://shipyard.tamez.dev/docs/cli)** - Command reference
+- **[Configuration Reference](../docs/configuration.md)** - Full schema reference
+- **[CLI Reference](../docs/reference/)** - Command reference
 
 ## Getting Help
 
@@ -222,5 +221,5 @@ If you need help with configuration:
 
 1. Check the [Troubleshooting Guide](../docs/troubleshooting.md)
 2. Review similar examples in this directory
-3. Read the [Configuration Schema](https://shipyard.tamez.dev/docs/config)
+3. Read the [Configuration Reference](../docs/configuration.md)
 4. Open an issue at https://github.com/natonathan/shipyard/issues

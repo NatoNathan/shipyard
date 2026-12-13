@@ -1,4 +1,4 @@
-# snapshot
+# snapshot - Create a timestamped snapshot pre-release version
 
 Create a timestamped snapshot pre-release version.
 
@@ -336,7 +336,7 @@ jobs:
         run: shipyard version snapshot
 
       - name: Push snapshot tag
-        run: git push --tags
+        run: git push origin HEAD --tags
 
       - name: Build and publish
         run: |

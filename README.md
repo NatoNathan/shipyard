@@ -33,7 +33,7 @@ ship's manifest      chart your course    port                 your voyage
 - **🔗 Version Propagation** - Linked dependencies automatically propagate version changes
 - **📝 Markdown Consignments** - Track cargo (changes) as reviewable markdown manifests in PRs
 - **🎨 Custom Templates** - Fully customizable changelog and release note formats
-- **🌐 Remote Config** - Share configuration across teams via Git or HTTP
+- **🌐 Remote Config** *(planned)* - `extends` is parsed but not fetched or merged yet
 - **🐙 GitHub Integration** - Optional automated GitHub release creation
 - **🚀 Multi-Ecosystem** - Supports Go, NPM, Python, Helm, Cargo (Rust), and Deno
 
@@ -138,7 +138,7 @@ Choose the version from the [releases page](https://github.com/natonathan/shipya
 
 **Verifying a download**: release archives and Docker images include
 [GitHub build provenance attestations](https://docs.github.com/en/actions/security-guides/using-artifact-attestations-to-establish-provenance-for-builds)
-(releases published after this was introduced; older releases have none). They prove the file was built by this
+(v0.7.4 and later; older releases have none). They prove the file was built by this
 repository's release workflow from the tagged commit:
 
 ```bash
@@ -241,9 +241,8 @@ That's it! Your version files, ship's logs (changelogs), and harbor markers (git
 - [Configuration Examples](examples/) - Real-world configuration examples
 
 **Reference**:
-- [Configuration Schema](https://shipyard.tamez.dev/docs/config) - Complete config reference
-- [CLI Interface](https://shipyard.tamez.dev/docs/cli) - All commands and flags
-- [Configuration Guide](docs/configuration.md) - Local configuration reference
+- [Configuration Reference](docs/configuration.md) - Complete config reference
+- [CLI Reference](docs/reference/) - All commands and flags
 
 **Advanced**:
 - [Contributing Guide](CONTRIBUTING.md) - Development setup and guidelines
@@ -306,14 +305,10 @@ Use your own changelog and release note formats:
 
 ```yaml
 templates:
-  changelog: |
-    # Changelog
-
-    ## Version {{.Version}}
-
-    {{range .Consignments}}
-    - [{{.ChangeType | upper}}] {{.Summary}}
-    {{end}}
+  changelog:
+    source: builtin:keepachangelog   # or a path to your own .tmpl file
+  tagName:
+    inline: "{{ .Package }}/v{{ .Version }}"
 ```
 
 **See**: [Template examples](examples/templates/)
@@ -335,7 +330,7 @@ Global flags:
 - `--verbose` - Detailed logging
 - `--quiet` - Suppress output
 
-See [CLI Reference](https://shipyard.tamez.dev/docs/cli) for complete documentation.
+See the [CLI reference](docs/reference/) for complete documentation.
 
 ### Exit Codes
 
@@ -362,14 +357,15 @@ packages:
     ecosystem: "go"
     dependencies: []
 
-# Optional: Custom templates
+# Optional: Custom templates (each is a map with source: or inline:)
 templates:
-  changelog: "builtin:default"
-  tagName: "v{{.Version}}"
+  changelog:
+    source: builtin:default
+  tagName:
+    inline: "v{{ .Version }}"   # monorepos need the package name, e.g. "{{ .Package }}/v{{ .Version }}"
 
-# Optional: GitHub integration
+# Optional: GitHub integration (used by `shipyard release`, needs GITHUB_TOKEN)
 github:
-  enabled: false
   owner: "your-org"
   repo: "your-repo"
 ```
@@ -382,7 +378,7 @@ github:
 - **Cargo (Rust)**: `Cargo.toml` with `version = "X.Y.Z"` in `[package]`
 - **Deno**: `deno.json` or `deno.jsonc` with `"version": "X.Y.Z"`
 
-See [Configuration Schema](https://shipyard.tamez.dev/docs/config) for full details and [examples/](examples/) for real-world configurations.
+See the [configuration reference](docs/configuration.md) for full details and [examples/](examples/) for real-world configurations.
 
 ## Development
 

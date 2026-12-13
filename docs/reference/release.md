@@ -18,7 +18,7 @@ The `release` command publishes a version release to GitHub. It:
 3. Generates release notes from the history entry
 4. Creates a GitHub release using the existing git tag
 
-**Prerequisites**: Run `shipyard version` first to create version tags, then push them with `git push --tags`.
+**Prerequisites**: Run `shipyard version` first to create version tags, then push them with `git push origin HEAD --tags`.
 
 **Maritime Metaphor**: Announce your arrival at port—declare the cargo delivered and the voyage complete.
 
@@ -133,7 +133,8 @@ Without `--tag`, uses the most recent release for the package from history.
 
 ### Release Notes
 
-Generated automatically from the history entry using the `releaseNotes` template.
+Generated automatically from the history entry using the built-in release notes template.
+The `templates.releaseNotes` setting in `shipyard.yaml` is not read by `release` yet.
 
 ### Release Title
 
@@ -151,7 +152,7 @@ The git tag must already exist locally and be pushed to the remote. Run:
 
 ```bash
 shipyard version
-git push --tags
+git push origin HEAD --tags
 shipyard release --package my-api
 ```
 

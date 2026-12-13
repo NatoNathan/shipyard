@@ -1,4 +1,4 @@
-# prerelease
+# prerelease - Create or increment a pre-release version at the current stage
 
 Create or increment a pre-release version at the current stage.
 
@@ -173,6 +173,14 @@ The `prerelease` command executes the following steps:
 - The counter resets to 1
 - A warning is displayed
 - The new target version is used
+
+**Target from an existing pre-release**: The target is calculated from the version on disk, and a
+pre-release already sits in front of its target. So with `1.2.0-alpha.1` on disk and a pending minor
+consignment, the target stays `1.2.0`; running `prerelease` again gives `1.2.0-alpha.2`, not
+`1.3.0-alpha.1`. A pending change larger than the current target (here, a major) moves it to `2.0.0`.
+When you later run `shipyard version`, it releases `1.2.0`. This is the same rule as npm's
+`semver.inc`. Before v0.7.6 each run bumped past the previous target; see the
+[changelog](https://github.com/NatoNathan/shipyard/blob/main/CHANGELOG.md).
 
 **State file creation**: The `.shipyard/prerelease.yml` file is created automatically on the first pre-release if it doesn't exist.
 
@@ -468,7 +476,7 @@ jobs:
       - name: Push changes
         run: |
           git push origin develop
-          git push --tags
+          git push origin HEAD --tags
 ```
 
 ### Stage Promotion on Branch
@@ -498,7 +506,7 @@ jobs:
       - name: Push changes
         run: |
           git push origin beta
-          git push --tags
+          git push origin HEAD --tags
 ```
 
 ## Related Commands

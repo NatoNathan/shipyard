@@ -7,6 +7,14 @@ Shipyard generates **two types of git tags** for monorepo releases:
 1. **Per-Package Tags**: One tag per versioned package (e.g., `core/v1.2.0`, `api/v2.0.0`)
 2. **Release/Consignment Tag**: One tag marking the release event (e.g., `release-20260130-143000`)
 
+> **Status:** only per-package tags are created by `shipyard version` today. The release tag
+> generator and its `builtin:date` / `builtin:versions` templates exist in `internal/` but no command
+> calls them and there is no config key for them yet. The Go API sections below describe that code.
+
+Every package needs a distinct tag. In a repository with more than one package, `shipyard version`
+fails if two packages would render the same tag (for example both using `v{{ .Version }}`), and
+`shipyard init` writes `{{ .Package }}/v{{ .Version }}` for multi-package repos.
+
 ## Per-Package Tags
 
 Each package that receives a version bump gets its own tag. This is essential for:
@@ -335,37 +343,44 @@ tagName, message, err := generator.GeneratePackageTag(
 
 ## Configuration
 
-In `.shipyard/config.yaml`:
+In `.shipyard/shipyard.yaml`. Each template is a map with `source:` (builtin, file, URL) or
+`inline:`; a bare string such as `tagName: "v{{.Version}}"` fails to load.
 
 ```yaml
 templates:
-  # Per-package changelog template (TemplateTypeChangelog)
-  changelog: builtin:keepachangelog
+  # Per-package changelog template
+  changelog:
+    source: builtin:keepachangelog
 
-  # Per-package tag template (TemplateTypeTag)
-  # Can be lightweight or annotated
-  packageTag: builtin:go-annotated  # or builtin:go for lightweight
+  # Per-package tag template, lightweight or annotated
+  tagName:
+    source: builtin:go-annotated  # or builtin:go for lightweight
 
-  # Release tag template (TemplateTypeRelease)
-  # Marks the entire release event
-  releaseTag: builtin:date  # or builtin:versions
-
-  # Release notes template (TemplateTypeReleaseNotes)
-  releaseNotes: builtin:default
+  releaseNotes:
+    source: builtin:default
 
 # Per-package overrides
 packages:
-  core:
+  - name: core
+    path: ./core
+    ecosystem: go
     templates:
-      packageTag: builtin:go-annotated  # Annotated tags with release notes
+      tagName:
+        source: builtin:go-annotated  # Annotated tags with release notes
 
-  api:
+  - name: api
+    path: ./api
+    ecosystem: go
     templates:
-      packageTag: builtin:go  # Lightweight tags only
+      tagName:
+        source: builtin:go  # Lightweight tags only
 
-  "@scope/package":
+  - name: "@scope/package"
+    path: ./js/package
+    ecosystem: npm
     templates:
-      packageTag: builtin:npm  # NPM-style lightweight tags
+      tagName:
+        source: builtin:npm  # NPM-style lightweight tags
 ```
 
 ## Examples

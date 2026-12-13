@@ -4,66 +4,40 @@ Shipyard uses Go templates for customizable output formats. This document explai
 
 ## Template Types
 
-Shipyard supports templates for:
-- **changelog** - CHANGELOG.md generation
-- **tagName** - Git tag names
-- **tagMessage** - Git tag annotation messages
-- **releaseNotes** - GitHub release notes
-- **commitMessage** - Version bump commit messages
+| Template | Read by | Per package | `source` | `inline` |
+|----------|---------|-------------|----------|----------|
+| `tagName` | `version` (package tags) | Yes | Yes | Yes |
+| `changelog` | `version` (regenerates `CHANGELOG.md`) | No | Yes | Ignored |
+| `commitMessage` | `version` commit | No | Yes | Ignored |
+| `releaseNotes` | Nothing yet; use `release-notes --template <builtin or file>` | No | - | - |
+
+Every template value is a map (`source:` or `inline:`). A bare string fails to load with
+`expected a map or struct, got "string"`. There is no `tagMessage` template: a `tagName` template
+whose output has a blank line after the first line produces an annotated tag, with the rest as the
+message. Pre-release and snapshot tags come from `prerelease.stages[].tagTemplate` and
+`prerelease.snapshotTagTemplate`, not `tagName`.
 
 ## Built-in Templates
 
-### builtin:default
+| Template | Builtins |
+|----------|----------|
+| `changelog` | `builtin:default`, `builtin:keepachangelog` |
+| `tagName` | `builtin:default`, `builtin:go`, `builtin:npm`, `builtin:go-annotated`, `builtin:detailed-annotated` |
+| `commitMessage` | `builtin:default`, `builtin:detailed` |
+| release notes (`release-notes --template`) | `builtin:default`, `builtin:grouped` |
 
-Standard format for changelogs and release notes.
+### Tag builtins
 
-**Changelog Example:**
-```markdown
-# Changelog
+| Builtin | Output |
+|---------|--------|
+| `builtin:default` | `v1.2.3` (single-package repos only: two packages would collide) |
+| `builtin:go` | `my-package/v1.2.3` |
+| `builtin:npm` | `my-package@1.2.3` |
+| `builtin:go-annotated` | `my-package/v1.2.3` plus a release message (annotated tag) |
+| `builtin:detailed-annotated` | `my-package/v1.2.3` plus a dated, per-change message |
 
-## 1.2.3 - 2024-01-15
-
-- Add new feature
-- Fix bug in authentication
-- Update dependencies
-```
-
-### builtin:grouped
-
-Groups changes by type (major/minor/patch).
-
-**Changelog Example:**
-```markdown
-# Changelog
-
-## 1.2.3 - 2024-01-15
-
-### Features (Minor)
-- Add new API endpoint
-- Support OAuth authentication
-
-### Fixes (Patch)
-- Fix memory leak
-- Correct validation logic
-```
-
-### builtin:go
-
-Go module-style tags (v-prefixed).
-
-**Tag Example:**
-```
-v1.2.3
-```
-
-### builtin:npm
-
-NPM-style tags (package-prefixed).
-
-**Tag Example:**
-```
-my-package/v1.2.3
-```
+`shipyard version` fails if two packages would get the same tag. `shipyard init` writes
+`tagName: {inline: "{{ .Package }}/v{{ .Version }}"}` when it finds more than one package.
 
 ## Template Configuration
 
@@ -72,14 +46,16 @@ my-package/v1.2.3
 ```yaml
 templates:
   changelog:
-    source: builtin:grouped
+    source: builtin:keepachangelog
   tagName:
     source: builtin:npm
-  releaseNotes:
-    source: ./templates/release.tmpl
+  commitMessage:
+    source: ./templates/commit.tmpl
 ```
 
 ### Package-Specific Templates
+
+Only `tagName` can be overridden per package:
 
 ```yaml
 packages:
@@ -87,34 +63,36 @@ packages:
     path: packages/api
     ecosystem: npm
     templates:
-      changelog:
-        source: ./templates/api-changelog.tmpl
+      tagName:
+        inline: "api-v{{ .Version }}"
 ```
 
 ### Inline Templates
 
 ```yaml
 templates:
-  releaseNotes:
-    inline: |
-      # {{.Package}} {{.Version}}
-
-      ## Changes
-      {{range .Consignments}}
-      - [{{.ChangeType}}] {{.Summary}}
-      {{end}}
+  tagName:
+    inline: "{{ .Package }}/v{{ .Version }}"
 ```
 
 ## Template Data
+
+These are the values each template receives, taken from the code (`internal/changelog`,
+`internal/template`).
 
 ### Changelog Template Data
 
 ```go
 {
-  Package: string              // Package name
-  Version: string              // Version number
-  Consignments: []Consignment  // Changes for this version
-  AllVersions: []HistoryEntry  // Complete version history
+  Package:          string          // package name
+  LatestVersion:    string          // newest version (stable or pre-release)
+  LatestStable:     string          // newest non-pre-release version, or ""
+  LatestPreRelease: string          // newest pre-release version, or ""
+  Entries: []{                      // every history entry for the package, newest first
+    Version, Package, Tag: string
+    Timestamp: time.Time
+    Consignments: []{ ID, Summary, ChangeType: string; Metadata: map[string]any }
+  }
 }
 ```
 
@@ -122,38 +100,40 @@ templates:
 
 ```go
 {
-  Package: string  // Package name
-  Version: string  // Version number
+  Package:      string     // package name
+  Version:      string     // new version
+  Consignments: []{ ID, ChangeType, Summary: string; Timestamp: time.Time; Packages: []string; Metadata: map[string]any }
+  Date:         time.Time  // now
+  Timestamp:    time.Time  // now
+  Metadata:     map[string]any // metadata merged across the consignments
 }
 ```
 
-### Tag Message Template Data
-
-```go
-{
-  Package: string              // Package name
-  Version: string              // Version number
-  Consignments: []Consignment  // Changes for this version
-}
-```
+A single-line result is a lightweight tag. A blank line after the first line makes an annotated tag
+whose message is everything after it.
 
 ### Release Notes Template Data
 
+Used by `release-notes --template` (single version):
+
 ```go
 {
-  Package: string              // Package name
-  Version: string              // Version number
-  Tag: string                  // Git tag name
-  Consignments: []Consignment  // Changes for this version
+  Version, Package, Tag: string
+  Timestamp: time.Time
+  Consignments: []{ ID, Summary, ChangeType: string; Metadata: map[string]any }
 }
 ```
+
+With `--all-versions` the template gets the changelog data above.
 
 ### Commit Message Template Data
 
 ```go
 {
-  Packages: string                  // Comma-separated list
-  PackageVersions: []PackageVersion // All versioned packages
+  Packages:     []{ Name, OldVersion, NewVersion, ChangeType: string }
+  Consignments: []{ ID, ChangeType, Summary: string; Timestamp: time.Time; Packages: []string; Metadata: map[string]any }
+  Date:         time.Time
+  Metadata:     map[string]any
 }
 ```
 
@@ -207,7 +187,7 @@ Shipyard templates have access to Go template functions plus Sprig functions.
 ```go
 # {{.Package}} Changelog
 
-{{range $version := .AllVersions}}
+{{range $version := .Entries}}
 ## {{$version.Version}} - {{$version.Timestamp | date "2006-01-02"}}
 
 {{$major := list}}
@@ -270,7 +250,7 @@ Shipyard templates have access to Go template functions plus Sprig functions.
 ### Semantic Release Format
 
 ```go
-# [{{.Version}}](https://github.com/org/repo/compare/v{{.PrevVersion}}...v{{.Version}}) ({{.Timestamp | date "2006-01-02"}})
+# {{.Version}} ({{.Timestamp | date "2006-01-02"}})
 
 {{$features := list}}
 {{$fixes := list}}
@@ -324,10 +304,11 @@ Shows how templates will render without applying changes.
 ### Generate Release Notes
 
 ```bash
-shipyard release-notes --package my-api
+shipyard release-notes --package my-api --template ./templates/notes.tmpl
 ```
 
-Tests release notes template.
+Renders a release notes template against the latest history entry. Without `--template` the
+built-in notes are used.
 
 ### Validate Configuration
 
