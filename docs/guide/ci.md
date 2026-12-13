@@ -83,6 +83,19 @@ If a tag push should start your release workflow, push with a GitHub App token o
 | `2` | A prerelease or snapshot command has no pending consignments, or promotion can't advance |
 | `3` | Promotion was requested without prerelease state |
 
+## Container images
+
+For a package with `ecosystem: docker`, Shipyard works out the image tags but never builds or pushes. Run [`shipyard tags`](../reference/tags.md) in the job that builds the image, after `shipyard version` has created the release tag:
+
+```yaml
+      - name: Build and push image
+        run: |
+          tags=$(shipyard tags api-image --image ghcr.io/acme/api | sed 's/^/--tag /')
+          docker buildx build --push $tags services/api
+```
+
+A prerelease such as `1.3.0-rc.1` only gets its full version tag, so it never moves `latest`. If the package reads its version from git tags, check out with `fetch-depth: 0`.
+
 ## Snapshot builds
 
 To publish a build of every pull request, see [Snapshots in CI](./prereleases.md#snapshots-in-ci).
