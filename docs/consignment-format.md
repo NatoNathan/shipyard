@@ -60,8 +60,8 @@ Generated automatically by `shipyard add` based on UTC time.
 
 IDs are used as file names, so any hand-written ID must be safe: up to 128 characters, only letters,
 digits, `-`, `_` and `.`, starting with a letter or digit, and never containing `..`. A consignment
-whose ID breaks these rules is rejected when it's read (`shipyard version` skips it with a warning,
-`shipyard validate` reports it), and `shipyard remove --id` refuses it.
+whose ID breaks these rules is rejected when it's read: `shipyard version` and the pre-release
+commands fail and name the file, `shipyard validate` reports it, and `shipyard remove --id` refuses it.
 
 ### Change Types
 

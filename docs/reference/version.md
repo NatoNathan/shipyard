@@ -244,9 +244,20 @@ history and changelogs it had changed, and creates no commit or tag.
 ### Consignment Validation
 
 Consignment IDs must match the safe ID format (letters, digits, `-`, `_`, `.`; no `..` or path
-separators). A consignment file with an invalid ID, or one that doesn't parse, is skipped with a
-`Warning: skipping invalid consignment` line on stderr and is not deleted. Run `shipyard validate`
-in CI if you want this to fail the build.
+separators). If any consignment file has an invalid ID or doesn't parse, `version` (and
+`prerelease`, `promote`, `snapshot`) fails and names the file, rather than releasing without that
+change. Files with Windows (CRLF) line endings are accepted.
+
+### Staged Changes
+
+`version` commits the whole git index, so it refuses to start while unrelated changes are staged.
+Commit or unstage them first, or use `--no-commit`. The same applies to `prerelease`, `promote` and
+`snapshot`.
+
+### Pre-release State
+
+`version` removes the released packages from `.shipyard/prerelease.yml`. With `--package`, other
+packages keep their stage and counter; the file is deleted once no package is left in it.
 
 ### Tag Format
 

@@ -166,9 +166,8 @@ Package `path` values must be relative and stay inside the repository.
 Some ecosystems support additional configuration through the `options` field:
 
 **Helm Options:**
-- `appDependency`: Package name whose version should be used for the chart's `appVersion` field.
-  Known issue: config loading lowercases `options` keys, so this option is currently ignored
-  (`shipyard config show` prints it as `appdependency`). Don't promise users it works.
+- `appDependency`: Package name whose version should be used for the chart's `appVersion` field
+  (works from v0.7.7; earlier versions ignored it because option keys were lowercased)
 
 For detailed configuration options, consult **`references/configuration.md`**.
 
@@ -498,9 +497,12 @@ For detailed information, consult:
 **"packages X, Y would all be tagged ..."**
 - Two packages render the same tag. Set `templates.tagName.inline: "{{ .Package }}/v{{ .Version }}"`
 
-**"Warning: skipping invalid consignment"**
+**`version` fails naming a consignment file**
 - The file failed to parse or has an unsafe ID (IDs may only use letters, digits, `-`, `_`, `.`).
-  It is skipped, not deleted. Fix it or remove it with `shipyard remove --id`
+  Fix it, or remove it with `shipyard remove --id`
+
+**`version` refuses to run because changes are staged**
+- It commits the whole index. Commit or unstage the other changes first, or use `--no-commit`
 
 **`extends` / `init --remote` has no effect**
 - Remote config is parsed but not fetched or merged yet. Copy shared settings into the local config

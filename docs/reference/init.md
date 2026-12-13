@@ -114,6 +114,7 @@ History file:           .shipyard/history.json
 | `.shipyard/shipyard.yaml` | Main configuration file |
 | `.shipyard/consignments/` | Directory for pending consignments |
 | `.shipyard/history.json` | Version history (empty array initially) |
+| `.shipyard/.gitignore` | Ignores the `*.lock` files that guard `history.json` and `prerelease.yml` |
 
 ## Exit Codes
 

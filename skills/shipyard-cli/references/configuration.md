@@ -16,7 +16,7 @@ packages:
     ecosystem: string         # Required: go, npm, python, helm, cargo, deno
     versionFiles: []string    # Optional: ["tag-only"] to read/write no version file, git tags only
     options:                  # Optional: Ecosystem-specific options (map[string]interface{})
-      appDependency: string   # Helm only; currently ignored (keys are lowercased on load)
+      appDependency: string   # Helm only: package whose version becomes appVersion
     dependencies:             # Optional: Package dependencies
       - package: string       # Required: Dependency package name
         strategy: string      # Optional: linked (default) or fixed
@@ -292,10 +292,6 @@ appVersion: "1.2.0"  # Unchanged (still tracking myapp)
 **Validation:**
 - appDependency package must exist in configuration
 - Configuration validation enforces this at `shipyard validate`
-
-**Known issue:** config loading lowercases `options` keys, so `appDependency` is currently ignored
-(`shipyard config show` shows it as `appdependency`, and validation doesn't check it). Don't rely on
-it until that is fixed.
 
 ## Template Configuration
 

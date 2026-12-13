@@ -291,3 +291,30 @@ func TestResetMixed_RewindsHeadWithoutChangingWorktree(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "uncommitted", string(content))
 }
+
+// EnsureNothingStaged guards against sweeping the user's staged work into the
+// release commit, while ignoring untracked and unstaged files.
+func TestEnsureNothingStaged(t *testing.T) {
+	dir := t.TempDir()
+	repo, err := gogit.PlainInit(dir, false)
+	require.NoError(t, err)
+	wt, err := repo.Worktree()
+	require.NoError(t, err)
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "a.txt"), []byte("a"), 0644))
+	_, err = wt.Add("a.txt")
+	require.NoError(t, err)
+	_, err = wt.Commit("init", &gogit.CommitOptions{Author: &object.Signature{Name: "T", Email: "t@example.com"}})
+	require.NoError(t, err)
+
+	// Unstaged edit and untracked file are fine
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "a.txt"), []byte("changed"), 0644))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "untracked.txt"), []byte("u"), 0644))
+	assert.NoError(t, EnsureNothingStaged(dir))
+
+	// Staged change is refused
+	_, err = wt.Add("a.txt")
+	require.NoError(t, err)
+	err = EnsureNothingStaged(dir)
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "a.txt")
+}
