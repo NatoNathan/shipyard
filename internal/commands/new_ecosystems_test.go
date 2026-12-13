@@ -206,10 +206,10 @@ func TestApplyTagOnlyTagDefaults(t *testing.T) {
 	}}
 	applyTagOnlyTagDefaults(cfg)
 	assert.Nil(t, cfg.Packages[0].Templates)
-	assert.Equal(t, "{{ .Package }}/v{{ .Version }}", cfg.Packages[1].Templates.TagName.Inline)
+	assert.Nil(t, cfg.Packages[1].Templates, "docker uses the monorepo default")
 	assert.Equal(t, "{{ .Package }}-v{{ .Version }}", cfg.Packages[2].Templates.TagName.Inline)
 
-	single := &config.Config{Packages: []config.Package{{Name: "img", Ecosystem: config.EcosystemDocker}}}
+	single := &config.Config{Packages: []config.Package{{Name: "vpc", Ecosystem: config.EcosystemTerraform}}}
 	applyTagOnlyTagDefaults(single)
 	assert.Nil(t, single.Packages[0].Templates, "single package keeps the global default")
 }

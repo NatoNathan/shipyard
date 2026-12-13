@@ -253,10 +253,10 @@ func generateConfiguration(projectPath string, options InitOptions) (*config.Con
 	return cfg, nil
 }
 
-// applyTagOnlyTagDefaults gives docker and terraform packages in a
-// multi-package config their own tag template. They read their version from
-// git tags, which only works when each package's tags are distinguishable;
-// the global builtin:default (v{{ .Version }}) is shared by every package.
+// applyTagOnlyTagDefaults gives terraform/opentofu modules in a multi-package
+// config a "<name>-v<version>" tag template, the prefix form HCP Terraform and
+// Terraform Enterprise expect for monorepo modules. Other packages get the
+// per-package default from applyMonorepoTagDefault.
 func applyTagOnlyTagDefaults(cfg *config.Config) {
 	if len(cfg.Packages) < 2 {
 		return
@@ -271,8 +271,6 @@ func applyTagOnlyTagDefaults(cfg *config.Config) {
 		case config.IsTerraform(pkg.Ecosystem):
 			// HCP Terraform / TFE monorepo modules use a "<prefix>-v1.2.3" tag prefix
 			inline = "{{ .Package }}-v{{ .Version }}"
-		case pkg.Ecosystem == config.EcosystemDocker:
-			inline = "{{ .Package }}/v{{ .Version }}"
 		default:
 			continue
 		}
