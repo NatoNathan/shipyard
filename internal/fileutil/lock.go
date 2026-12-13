@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"os"
 	"path/filepath"
+	"strings"
 )
 
 // LockPath returns where to keep the lock file guarding path.
@@ -24,8 +25,10 @@ func LockPath(path string) string {
 		abs = filepath.Join(resolved, filepath.Base(abs))
 	}
 
+	// The cache dir comes from the environment (XDG_CACHE_HOME, HOME). Only
+	// accept a clean absolute path with no ".." elements.
 	cache, err := os.UserCacheDir()
-	if err != nil {
+	if err != nil || !filepath.IsAbs(cache) || strings.Contains(cache, "..") {
 		return fallback
 	}
 	dir := filepath.Join(cache, "shipyard", "locks")
