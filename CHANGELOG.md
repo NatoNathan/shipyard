@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.8.2] - 2026-12-14
+**Package**: shipyard
+
+### Bug Fixes
+- Bump Go dependencies: bubbletea 1.3.11, bubbles 1.0.1, lipgloss 1.1.1, huh 1.0.1, pflag 1.1.0, goldmark 1.8.7, flock 0.13.2
+
 ## [0.8.1] - 2026-12-13
 **Package**: shipyard
 
