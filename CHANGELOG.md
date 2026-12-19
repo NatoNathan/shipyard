@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.9.0] - 2026-12-19
+**Package**: shipyard
+
+### Features
+- Resolve remote configuration from extends: fetch, cache and merge remote configs (templates, metadata, prerelease) beneath the local config, with --refresh-config, config show --local and origins, and validate refetching
+- Git template sources (`git:<repo>#<path>@<ref>`) now accept tags and full commit hashes as refs, plus scheme-less host shorthand such as `github.com/org/repo`. Remote fetching moves into a new internal package.
+
 ## [0.8.3] - 2026-12-19
 **Package**: shipyard
 

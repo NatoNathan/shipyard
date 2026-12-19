@@ -329,5 +329,23 @@
         "changeType": "patch"
       }
     ]
+  },
+  {
+    "version": "0.9.0",
+    "package": "shipyard",
+    "tag": "v0.9.0",
+    "timestamp": "2026-12-19T16:30:25.407133724Z",
+    "consignments": [
+      {
+        "id": "20261219-032253-6ynb51",
+        "summary": "Resolve remote configuration from extends: fetch, cache and merge remote configs (templates, metadata, prerelease) beneath the local config, with --refresh-config, config show --local and origins, and validate refetching",
+        "changeType": "minor"
+      },
+      {
+        "id": "20261219-040000-rf7k2q",
+        "summary": "Git template sources (`git:\u003crepo\u003e#\u003cpath\u003e@\u003cref\u003e`) now accept tags and full commit hashes as refs, plus scheme-less host shorthand such as `github.com/org/repo`. Remote fetching moves into a new internal package.",
+        "changeType": "minor"
+      }
+    ]
   }
 ]
