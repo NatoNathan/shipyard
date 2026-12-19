@@ -6,6 +6,7 @@ import (
 	"os"
 
 	"github.com/NatoNathan/shipyard/internal/commands"
+	"github.com/NatoNathan/shipyard/internal/config"
 	shipyarderrors "github.com/NatoNathan/shipyard/internal/errors"
 	"github.com/NatoNathan/shipyard/internal/logger"
 	"github.com/NatoNathan/shipyard/internal/ui"
@@ -31,6 +32,10 @@ ship's logs of your journey.`,
 			quiet, _ := cmd.Flags().GetBool("quiet")
 			verbose, _ := cmd.Flags().GetBool("verbose")
 
+			// Process-wide: every config load in this run refetches remote configs.
+			refresh, _ := cmd.Flags().GetBool("refresh-config")
+			config.SetRefreshRemote(refresh)
+
 			log := logger.Get()
 			log.SetQuiet(quiet)
 
@@ -54,6 +59,7 @@ ship's logs of your journey.`,
 	rootCmd.PersistentFlags().BoolP("json", "j", false, "output in JSON format")
 	rootCmd.PersistentFlags().BoolP("quiet", "q", false, "suppress non-error output")
 	rootCmd.PersistentFlags().BoolP("verbose", "v", false, "verbose output")
+	rootCmd.PersistentFlags().Bool("refresh-config", false, "refetch remote configuration (extends) instead of using the cache")
 
 	// Create version info for commands that need it
 	versionInfo := commands.VersionInfo{
