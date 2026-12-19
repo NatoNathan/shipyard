@@ -21,6 +21,19 @@ The `upgrade` command upgrades shipyard to the latest (or specified) version. It
 
 Supports Homebrew, npm, Go install, and script installations. Docker installations must be upgraded manually.
 
+### Build provenance verification (script installs)
+
+Script installs download the release archive and check it against the release's `checksums.txt`. Because that file comes from the same release as the archive, `upgrade` also verifies the archive's [GitHub build provenance attestation](https://docs.github.com/en/actions/security-guides/using-artifact-attestations-to-establish-provenance-for-builds) by running `gh attestation verify --repo NatoNathan/shipyard --signer-workflow NatoNathan/shipyard/.github/workflows/release.yml` on it:
+
+| Situation | Result |
+|-----------|--------|
+| Attestation verifies | Upgrade continues |
+| Verification fails | Upgrade aborts; the installed binary is not touched |
+| `gh` is not installed, or not authenticated (`gh auth login` or `GH_TOKEN`) | Warning that provenance was **not** verified (checksum only); upgrade continues |
+| Target release is older than `v0.7.4` (published before attestations existed) | Warning that provenance was not verified; upgrade continues |
+
+Homebrew, npm and Go upgrades are handled by those tools and are not verified by Shipyard.
+
 ## Global Options
 
 These global options are provided by the root command:
