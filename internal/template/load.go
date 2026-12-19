@@ -3,18 +3,13 @@ package template
 import (
 	"context"
 	"fmt"
-	"io"
 	"net/http"
-	"os"
 	"path/filepath"
 	"strings"
 	"time"
 
 	"github.com/NatoNathan/shipyard/internal/fileutil"
-	gogit "github.com/go-git/go-git/v5"
-	"github.com/go-git/go-git/v5/plumbing"
-	"github.com/go-git/go-git/v5/plumbing/transport"
-	gitHttp "github.com/go-git/go-git/v5/plumbing/transport/http"
+	"github.com/NatoNathan/shipyard/internal/remote"
 )
 
 // SourceType represents the type of template source
@@ -39,9 +34,8 @@ type TemplateLoader struct {
 }
 
 const (
-	defaultTemplateTimeout          = 30 * time.Second
-	defaultTemplateMaxResponseBytes = int64(1 << 20)
-	maxTemplateRedirects            = 3
+	defaultTemplateTimeout          = remote.DefaultTimeout
+	defaultTemplateMaxResponseBytes = remote.DefaultMaxBytes
 )
 
 // NewTemplateLoader creates a new template loader
@@ -192,178 +186,40 @@ func (l *TemplateLoader) loadFile(path string) (string, error) {
 	return string(content), nil
 }
 
-// loadHTTPS loads a template from an HTTPS URL
-func (l *TemplateLoader) loadHTTPS(url string) (string, error) {
-	if !strings.HasPrefix(strings.ToLower(url), "https://") {
-		return "", fmt.Errorf("refusing to load template from insecure URL %s: use https", url)
-	}
-
-	client := &http.Client{
+// fetcher returns an uncached remote fetcher configured from the loader.
+// Template loading is deliberately uncached.
+func (l *TemplateLoader) fetcher() *remote.Fetcher {
+	return remote.NewFetcher(remote.Options{
 		Timeout:   l.timeout,
+		MaxBytes:  l.maxResponseBytes,
 		Transport: l.transport,
-		CheckRedirect: func(req *http.Request, via []*http.Request) error {
-			if len(via) >= maxTemplateRedirects {
-				return fmt.Errorf("stopped after %d redirects", maxTemplateRedirects)
-			}
-			if req.URL.Scheme != "https" {
-				return fmt.Errorf("refusing redirect to insecure URL %s: use https", req.URL)
-			}
-			if l.authToken != "" && len(via) > 0 {
-				if req.URL.Host != via[0].URL.Host {
-					return fmt.Errorf("refusing authenticated redirect to different origin")
-				}
-			}
-			return nil
-		},
-	}
-
-	req, err := http.NewRequest("GET", url, nil)
-	if err != nil {
-		return "", fmt.Errorf("failed to create request: %w", err)
-	}
-
-	// Add authentication if token is set
-	if l.authToken != "" {
-		req.Header.Set("Authorization", "Bearer "+l.authToken)
-	}
-
-	resp, err := client.Do(req)
-	if err != nil {
-		return "", fmt.Errorf("failed to fetch template: %w", err)
-	}
-	defer func() { _ = resp.Body.Close() }()
-
-	if resp.StatusCode != http.StatusOK {
-		return "", fmt.Errorf("failed to fetch template: HTTP %d", resp.StatusCode)
-	}
-
-	maxBytes := l.maxResponseBytes
-	if maxBytes <= 0 {
-		maxBytes = defaultTemplateMaxResponseBytes
-	}
-	if resp.ContentLength > maxBytes {
-		return "", fmt.Errorf("template response exceeds maximum size of %d bytes", maxBytes)
-	}
-
-	content, err := readLimited(resp.Body, maxBytes)
-	if err != nil {
-		return "", fmt.Errorf("failed to read response: %w", err)
-	}
-
-	return string(content), nil
+	})
 }
 
-func readLimited(reader io.Reader, maxBytes int64) ([]byte, error) {
-	limited := io.LimitReader(reader, maxBytes+1)
-	content, err := io.ReadAll(limited)
+// loadHTTPS loads a template from an HTTPS URL
+func (l *TemplateLoader) loadHTTPS(url string) (string, error) {
+	src, err := remote.NewURLSource(url)
 	if err != nil {
-		return nil, err
+		return "", err
 	}
-	if int64(len(content)) > maxBytes {
-		return nil, fmt.Errorf("response exceeds maximum size of %d bytes", maxBytes)
+	res, err := l.fetcher().Fetch(context.Background(), src, remote.FetchOptions{Token: l.authToken})
+	if err != nil {
+		return "", fmt.Errorf("failed to load template: %w", err)
 	}
-	return content, nil
+	return string(res.Content), nil
 }
 
 // loadGit loads a template from a git repository.
-// Format: git:https://github.com/user/repo.git#path/to/template@branch
+// Format: git:https://github.com/user/repo.git#path/to/template@ref
+// where ref is a branch, tag, full commit hash or refs/... name.
 func (l *TemplateLoader) loadGit(source string) (string, error) {
-	gitURL, templatePath, ref := parseGitSource(source)
-	if gitURL == "" || templatePath == "" {
-		return "", fmt.Errorf("invalid git source format: %s", source)
-	}
-	if strings.HasPrefix(strings.ToLower(gitURL), "http://") {
-		return "", fmt.Errorf("refusing to clone template repository over insecure URL %s: use https", gitURL)
-	}
-	cleanTemplatePath := filepath.Clean(templatePath)
-	if filepath.IsAbs(cleanTemplatePath) || cleanTemplatePath == ".." || strings.HasPrefix(cleanTemplatePath, ".."+string(filepath.Separator)) {
-		return "", fmt.Errorf("unsafe git template path: %s", templatePath)
-	}
-
-	cloneDir, err := os.MkdirTemp("", "shipyard-template-*")
+	src, err := remote.ParseSource("git:" + source)
 	if err != nil {
-		return "", fmt.Errorf("failed to create git template cache: %w", err)
+		return "", err
 	}
-	defer func() { _ = os.RemoveAll(cloneDir) }()
-
-	ctx, cancel := context.WithTimeout(context.Background(), l.timeout)
-	defer cancel()
-
-	_, err = gogit.PlainCloneContext(ctx, cloneDir, false, &gogit.CloneOptions{
-		URL:           gitURL,
-		Depth:         1,
-		SingleBranch:  true,
-		ReferenceName: referenceNameFor(ref),
-		Auth:          l.gitAuth(gitURL),
-	})
+	res, err := l.fetcher().Fetch(context.Background(), src, remote.FetchOptions{Token: l.authToken})
 	if err != nil {
-		return "", fmt.Errorf("failed to clone template repository: %w", err)
+		return "", fmt.Errorf("failed to load git template: %w", err)
 	}
-
-	templateFile := filepath.Join(cloneDir, cleanTemplatePath)
-	resolvedCloneDir, err := filepath.EvalSymlinks(cloneDir)
-	if err != nil {
-		return "", fmt.Errorf("failed to resolve git clone directory: %w", err)
-	}
-	resolvedTemplateFile, err := filepath.EvalSymlinks(templateFile)
-	if err != nil {
-		return "", fmt.Errorf("failed to resolve git template file: %w", err)
-	}
-	rel, err := filepath.Rel(resolvedCloneDir, resolvedTemplateFile)
-	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
-		return "", fmt.Errorf("unsafe git template path: %s", templatePath)
-	}
-
-	content, err := fileutil.ReadFile(resolvedTemplateFile)
-	if err != nil {
-		return "", fmt.Errorf("failed to read git template file: %w", err)
-	}
-
-	return string(content), nil
-}
-
-func referenceNameFor(ref string) plumbing.ReferenceName {
-	if ref == "" {
-		return ""
-	}
-	if strings.HasPrefix(ref, "refs/") {
-		return plumbing.ReferenceName(ref)
-	}
-	return plumbing.NewBranchReferenceName(ref)
-}
-
-func (l *TemplateLoader) gitAuth(gitURL string) transport.AuthMethod {
-	if l.authToken == "" {
-		return nil
-	}
-	if strings.HasPrefix(gitURL, "https://") {
-		return &gitHttp.BasicAuth{Username: "token", Password: l.authToken}
-	}
-	return nil
-}
-
-// parseGitSource parses a git source string into components
-// Format: https://github.com/user/repo.git#path/to/file@branch
-func parseGitSource(source string) (gitURL, path, ref string) {
-	// Split on # to separate URL from path+ref
-	parts := strings.SplitN(source, "#", 2)
-	gitURL = parts[0]
-
-	if len(parts) < 2 {
-		// No path specified
-		return gitURL, "", "main"
-	}
-
-	// Split path and ref on @
-	pathRef := parts[1]
-	pathRefParts := strings.SplitN(pathRef, "@", 2)
-	path = pathRefParts[0]
-
-	if len(pathRefParts) > 1 {
-		ref = pathRefParts[1]
-	} else {
-		ref = "main" // Default branch
-	}
-
-	return gitURL, path, ref
+	return string(res.Content), nil
 }
