@@ -10,6 +10,7 @@ import (
 	"time"
 
 	gogit "github.com/go-git/go-git/v5"
+	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/plumbing/object"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -535,6 +536,46 @@ func TestLoadTemplate_ErrorHandling(t *testing.T) {
 				assert.Error(t, err)
 				// Note: Error message matching would be more specific in real implementation
 			}
+		})
+	}
+}
+
+func TestLoadTemplate_GitTagAndCommit(t *testing.T) {
+	repoDir := t.TempDir()
+	repo, err := gogit.PlainInit(repoDir, false)
+	require.NoError(t, err)
+	wt, err := repo.Worktree()
+	require.NoError(t, err)
+	sig := &object.Signature{Name: "Test", Email: "test@example.com", When: time.Now()}
+
+	commit := func(content string) plumbing.Hash {
+		require.NoError(t, os.WriteFile(filepath.Join(repoDir, "t.tmpl"), []byte(content), 0644))
+		_, err := wt.Add("t.tmpl")
+		require.NoError(t, err)
+		h, err := wt.Commit(content, &gogit.CommitOptions{Author: sig})
+		require.NoError(t, err)
+		return h
+	}
+	first := commit("first")
+	_, err = repo.CreateTag("v1.0.0", first, nil)
+	require.NoError(t, err)
+	commit("second")
+
+	tests := []struct {
+		name string
+		ref  string
+		want string
+	}{
+		{"branch", "master", "second"},
+		{"tag", "v1.0.0", "first"},
+		{"refs tag", "refs/tags/v1.0.0", "first"},
+		{"commit hash", first.String(), "first"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := NewTemplateLoader().Load("git:" + repoDir + "#t.tmpl@" + tt.ref)
+			require.NoError(t, err)
+			assert.Equal(t, tt.want, got)
 		})
 	}
 }
