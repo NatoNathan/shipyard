@@ -178,6 +178,19 @@ Consignments can carry extra fields (`shipyard add -m issue=WEB-12 -m team=web`)
 accepted as strings, and a field's `default` is written when it is left out. `-m labels=ui,auth` keeps
 the comma (v0.8.0 and earlier split on it). Details and examples: **`references/metadata.md`**.
 
+### Remote Configuration (`extends`)
+
+`extends` pulls shared templates, `metadata.fields` and `prerelease` settings from a URL, a git
+repository or a local file and merges them beneath the local config (later entries override earlier
+ones; the local file wins). A remote config may only set `templates`, `metadata`, `prerelease` and
+`extends` (nested bases, up to 5 levels). `auth` names an environment variable holding a token;
+`checksum: sha256:<hex>` (url entries) or a commit-hash `ref` pins the content. Relative template
+sources in a remote config resolve against that config's location. Fetches are cached for 1 hour
+(skipped when `CI` is set); a failed refetch uses the stale copy with a warning, and an unreachable
+source with no copy is an error. Inspect with `shipyard config show` (shows where each value came from,
+`--local` for the local file only) and `shipyard validate` (always refetches). Full rules:
+**`references/configuration.md`**.
+
 For detailed configuration options, consult **`references/configuration.md`**.
 
 ## Common Workflows
@@ -389,6 +402,7 @@ The CLI provides these global flags:
 | `--json` | `-j` | Output in JSON format |
 | `--quiet` | `-q` | Suppress non-error output |
 | `--verbose` | `-v` | Verbose output |
+| `--refresh-config` | - | Refetch remote configs (`extends`) and their templates instead of using the cache |
 
 ## Git Integration
 
@@ -520,8 +534,11 @@ For detailed information, consult:
 **`version` refuses to run because changes are staged**
 - It commits the whole index. Commit or unstage the other changes first, or use `--no-commit`
 
-**`extends` / `init --remote` has no effect**
-- Remote config is parsed but not fetched or merged yet. Copy shared settings into the local config
+**A command fails naming a remote config source (`extends`)**
+- Remote configs are fetched and merged for every command; a source that is unreachable (with no cached copy), fails its checksum, does not parse, or sets a key other than `templates`, `metadata`, `prerelease` or `extends` is a hard error. There is no fallback to the local file
+- `shipyard validate` refetches every source and reports the cause; `--refresh-config` on any command forces a refetch; with no network and a cached copy, a stale-copy warning is printed instead
+- `shipyard config show` shows the merged config and where each value came from; `--local` shows just the local file
+- `auth:` is the NAME of an environment variable holding the token, never the token
 
 **"Not a git repository"**
 - Shipyard requires a git repository

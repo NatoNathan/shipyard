@@ -9,6 +9,13 @@ This document provides a comprehensive reference for the `.shipyard/shipyard.yam
 ## Configuration Structure
 
 ```yaml
+# Remote configs merged beneath this file (see "Remote Configuration (`extends`)")
+extends:
+  - string                    # URL, git URL#path@ref, or local path
+  - url: string               # or an object: url | git (+ path, ref) | file
+    auth: string              # Optional: NAME of an env var holding a token
+    checksum: string          # Optional, url only: sha256:<hex>
+
 # Package definitions
 packages:
   - name: string              # Required: Package identifier
@@ -780,42 +787,175 @@ shipyard validate
 - **"Template not found"** - Template file doesn't exist
 - **"Invalid ecosystem"** - Unsupported ecosystem type
 
-## Remote Configuration
+## Remote Configuration (`extends`)
 
-> **Not implemented yet.** `extends` (and `shipyard init --remote`, which writes it) is parsed but
-> never fetched or merged. Only the local config is used. The section below is the planned design;
-> don't tell users it works.
-
-Load base configuration from remote URL:
-
-```bash
-shipyard init --remote https://github.com/myorg/shipyard-config/main/base.yaml
-```
-
-**Local configuration extends remote:**
+Extend from remote configuration sources: an organisation's shared templates, metadata fields or
+pre-release stages, kept in one place. Each entry is fetched, validated and merged beneath your local
+config, so the local file always has the last word.
 
 ```yaml
-# Loaded from remote
-packages:
-  - name: shared-types
-    path: packages/types
-    ecosystem: npm
+extends:
+  - https://example.com/shared-config.yaml            # string form: a URL
+  - github.com/org/repo#.shipyard/shared.yaml@v2      # string form: git, with #path@ref
+  - ./team-defaults.yaml                              # string form: a local file
+  - url: https://example.com/other.yaml               # object form
+    auth: EXAMPLE_TOKEN
+    checksum: sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+  - git: github.com/org/repo
+    path: .shipyard/shared.yaml
+    ref: main
+```
 
-# Extended locally
+### Entries
+
+An entry is either a string or an object with exactly one of `url`, `git` or `file`.
+
+| Field | Description |
+|-------|-------------|
+| `url` | https URL of the config document (plain `http://` is refused) |
+| `git` | Git repository (`https://github.com/org/repo`, `github.com/org/repo`, `git@host:org/repo.git`, ...) |
+| `path` | With `git`: the file inside the repository (default `.shipyard/shipyard.yaml`) |
+| `ref` | With `git`: a branch, a tag or a full 40-character commit hash (default `main`) |
+| `file` | A local path. A relative path is relative to the directory of the config file that contains the entry |
+| `auth` | The **name** of an environment variable that holds an access token (never the token itself) |
+| `checksum` | `url` entries only: `sha256:<hex>` of the expected content |
+
+The string form is detected from its shape: `https://host/path` is a URL, anything with `.git` in the
+path or a `#path@ref` fragment (`git@host:org/repo.git`, `ssh://...`, `github.com/org/repo#cfg.yaml@v2`)
+is a git source, and `./x`, `../x`, `/abs` or `file:/abs` is a local file. A single string is also
+accepted: `extends: https://example.com/shared.yaml`.
+
+The remote config's format follows its file extension: `.yaml`/`.yml`, `.json` or `.toml`; anything
+else is read as YAML.
+
+### What a remote config may contain
+
+Only `templates`, `metadata`, `prerelease` and `extends`. Any other top-level key (`packages`,
+`consignments`, `history`, `github`, or an unknown key) is an error that names the source and the
+key. A remote config has no packages of its own, so it is validated on its own rules; the
+"at least one package" rule applies only to the final merged config.
+
+### Precedence and merging
+
+Later entries override earlier ones, and the local config overrides all of them. Merging is
+granular:
+
+| Section | Rule |
+|---------|------|
+| `templates` | Per slot (`changelog`, `tagName`, `releaseNotes`, `commitMessage`): taken from the highest-precedence config that sets it. Per-package `templates` are local-only |
+| `metadata.fields` | By field `name`. A field with the same name in a higher-precedence config replaces the lower one entirely; other fields are kept. Lower-precedence fields come first, then fields only the higher-precedence config defines |
+| `prerelease` | Wholesale. If a higher-precedence config sets any pre-release settings (stages or `snapshotTagTemplate`), they replace the lower ones entirely |
+
+Everything else (`packages`, `consignments`, `history`, `github`) comes from the local file.
+
+### Nesting
+
+A remote config may have its own `extends`. These are resolved depth-first: its bases are applied
+beneath it. The local config's direct bases are depth 1 and nesting is limited to 5 levels; going
+deeper is an error. A cycle (a config that, directly or not, extends itself) is an error that prints
+the chain of sources. A file entry is only allowed in the local config and in configs that were
+themselves loaded from a local file.
+
+### Templates in a remote config
+
+A relative template `source` in a remote config is resolved against that config's own location:
+
+- from a git repository: the same repository and ref (`./templates/x.tmpl` in a config at
+  `.shipyard/shipyard.yaml` means `.shipyard/templates/x.tmpl`; it may not leave the repository)
+- from a URL: resolved like a relative link on the same host
+- from a local file: relative to that file's directory
+
+On merge the source is rewritten to a fully qualified form (`git:<url>#<path>@<ref>`, an https URL or
+an absolute file path), so `config show` prints where it really points. Inline templates, `builtin:`
+names (the `builtin:` prefix is what marks a builtin; apart from the aliases `changelog` and
+`release-notes`, a bare name is a file path) and sources that are
+already absolute or fully qualified are left unchanged.
+
+Templates that come from a remote config are fetched through the same cache as the config and, for
+`git:`/https templates on the same host, with the same `auth`. Templates written in your local config
+keep their normal, uncached behaviour.
+
+### Caching
+
+Remote configs are cached under the user cache directory (`<cache dir>/shipyard/remote`; no cache is
+used when it cannot be determined).
+
+- A copy younger than 1 hour is used as is; an older one is refetched.
+- If the refetch fails and an older copy exists, that stale copy is used and a warning is printed to
+  stderr, once per source.
+- A source pinned by a commit hash `ref` or a `checksum` never changes, so it is cached indefinitely.
+- When the `CI` environment variable is set, the cache is skipped: remote configs are always fetched
+  and a failed fetch is an error.
+- `--refresh-config` (a global flag) forces a refetch of every remote config and of the templates
+  they reference, whatever their age. `shipyard validate` always does this.
+
+### Authentication
+
+With no `auth`, no credentials are sent. With `auth: NAME`, the token is read from the environment
+variable `NAME`; an empty or unset variable is an error. The token is sent only to that source (and to
+template sources on the same host) and never appears in output, errors, `config show` or the cache.
+
+`auth` may only be set in your local config (or in a config extended from a local file). A remote
+config that sets `auth` on its own `extends` entries is an error, so a shared config cannot direct
+your environment variables to a host of its choosing. Its bases on the same host inherit the `auth`
+you gave it; bases on other hosts are fetched without credentials.
+
+```yaml
+extends:
+  - git: https://github.com/my-org/private-config
+    auth: PRIVATE_CONFIG_TOKEN
+```
+
+### Pinning
+
+Pin a git source to a full commit hash (`ref: 3f786850e387550fdab836ed7e6dc881de23001b`), or a URL
+source to its content with `checksum: sha256:<hex>`. A checksum mismatch is always an error, even when a
+cached copy exists. Any other algorithm prefix is rejected. There is no lockfile.
+
+```bash
+# compute the checksum
+curl -fsSL https://example.com/shared-config.yaml | sha256sum
+```
+
+### Failures
+
+A remote config that cannot be fetched (and has no usable cached copy), fails its checksum, does not
+parse or breaks the rules above is an error for **every** command, naming the source and the cause.
+Shipyard never falls back to the local file alone.
+
+### Inspecting the result
+
+- `shipyard config show` prints the merged config and where each template slot, metadata field and the
+  pre-release section came from (`local` or the source). `--local` prints only the local file.
+- `shipyard validate` refetches every source and fails on unreachable sources, disallowed keys, cycles,
+  nesting that is too deep, checksum mismatches, and sources that could only be served from a stale
+  cache.
+- `shipyard init --remote <source>` fetches and validates the source before writing anything.
+
+Commands that write the config (`init`) only ever write the local config, never the merged one.
+
+### Typical use
+
+An organisation publishes shared templates, metadata fields and pre-release stages once; each repository
+extends it and keeps its own packages:
+
+```yaml
+# .shipyard/shipyard.yaml
+extends:
+  - git: github.com/my-org/shipyard-config
+    ref: v3
 packages:
   - name: my-app
     path: .
     ecosystem: npm
-    dependencies:
-      - package: shared-types
-        strategy: linked
 ```
 
-**Use Cases:**
-- Organization-wide standards
-- Shared templates
-- Common metadata fields
-- Base configurations
+```bash
+shipyard init --remote github.com/my-org/shipyard-config#.shipyard/shipyard.yaml@v3
+shipyard config show          # merged config with origins
+shipyard config show --local  # the local file only
+shipyard validate             # refetches every source
+```
 
 ## Best Practices
 

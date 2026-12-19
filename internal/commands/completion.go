@@ -87,7 +87,9 @@ func RegisterPackageCompletions(cmd *cobra.Command, flagName string) {
 			return nil, cobra.ShellCompDirectiveNoFileComp
 		}
 
-		cfg, err := config.LoadFromDir(cwd)
+		// Package names are always local, so do not resolve extends: tab
+		// completion must not touch the network.
+		cfg, err := config.LoadLocalFromDir(cwd)
 		if err != nil {
 			// If config not found, don't show error, just don't provide completions
 			return nil, cobra.ShellCompDirectiveNoFileComp

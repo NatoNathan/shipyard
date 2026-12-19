@@ -71,8 +71,21 @@ If a tag push should start your release workflow, push with a GitHub App token o
 | --- | --- |
 | `--json` | Machine-readable output from any command |
 | `--quiet` | Errors only |
+| `--refresh-config` | Refetch remote configs from `extends` instead of using the cache |
 | `version --preview` | Show the release without changing anything |
 | `version --no-commit` / `--no-tag` | Leave committing or tagging to your own step |
+
+## Remote configuration in CI
+
+If your config [`extends`](../configuration.md#extends) a remote config, every command fetches it. When the `CI` environment variable is set (GitHub Actions, GitLab CI and most others set it) the cache is skipped: sources are always fetched and a failed fetch is an error, never a stale copy. For a private source, pass the token through an environment variable and name it with `auth`:
+
+```yaml
+- run: shipyard validate
+  env:
+    PRIVATE_CONFIG_TOKEN: ${{ secrets.PRIVATE_CONFIG_TOKEN }}
+```
+
+Pin a git source to a commit hash, or a URL source with `checksum: sha256:...`, if the pipeline must not follow a moving target.
 
 ## Exit codes
 

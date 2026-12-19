@@ -31,6 +31,30 @@ type TemplateLoader struct {
 	timeout          time.Duration
 	maxResponseBytes int64
 	transport        http.RoundTripper // nil uses http.DefaultTransport; overridden in tests
+	remote           *RemoteTemplates
+}
+
+// RemoteTemplates describes template sources that came from a remote config.
+// Those are fetched through Fetcher (and so through its cache) with the auth
+// of the remote config they came from, instead of the loader's uncached
+// default. Sources not listed keep the default behaviour.
+type RemoteTemplates struct {
+	// Fetcher fetches the templates; normally the one that fetched the config.
+	Fetcher *remote.Fetcher
+	// Sources maps a template source string, exactly as it is passed to Load,
+	// to the remote source to fetch (carrying TokenEnv for auth).
+	Sources map[string]remote.Source
+	// Refresh forces a refetch even when the cached copy is fresh.
+	Refresh bool
+	// Warn receives the stale-cache warning of a source (keyed by the source's
+	// canonical form so callers can print it once). May be nil.
+	Warn func(key, message string)
+}
+
+// SetRemoteTemplates registers template sources that must be fetched through
+// the cache with the auth of their remote config. nil clears it.
+func (l *TemplateLoader) SetRemoteTemplates(r *RemoteTemplates) {
+	l.remote = r
 }
 
 const (
@@ -96,6 +120,15 @@ func (l *TemplateLoader) Load(source string, expectedType ...TemplateType) (stri
 
 	var content string
 	var err error
+
+	if hint, ok := l.remoteHint(source, sourceType); ok {
+		content, err := l.loadRemoteTemplate(hint)
+		if err != nil {
+			return "", err
+		}
+		l.cache[cacheKey] = content
+		return content, nil
+	}
 
 	switch sourceType {
 	case SourceTypeBuiltin:
@@ -220,6 +253,28 @@ func (l *TemplateLoader) loadGit(source string) (string, error) {
 	res, err := l.fetcher().Fetch(context.Background(), src, remote.FetchOptions{Token: l.authToken})
 	if err != nil {
 		return "", fmt.Errorf("failed to load git template: %w", err)
+	}
+	return string(res.Content), nil
+}
+
+// remoteHint returns the registered remote source for a git or https template.
+func (l *TemplateLoader) remoteHint(source string, t SourceType) (remote.Source, bool) {
+	if l.remote == nil || l.remote.Fetcher == nil || (t != SourceTypeGit && t != SourceTypeHTTPS) {
+		return remote.Source{}, false
+	}
+	src, ok := l.remote.Sources[source]
+	return src, ok
+}
+
+// loadRemoteTemplate fetches a template that came from a remote config
+// through the shared cache, with that config's auth.
+func (l *TemplateLoader) loadRemoteTemplate(src remote.Source) (string, error) {
+	res, err := l.remote.Fetcher.Fetch(context.Background(), src, remote.FetchOptions{Refresh: l.remote.Refresh})
+	if err != nil {
+		return "", fmt.Errorf("failed to load template: %w", err)
+	}
+	if res.Stale && l.remote.Warn != nil {
+		l.remote.Warn(src.Canonical(), res.Warning)
 	}
 	return string(res.Content), nil
 }
