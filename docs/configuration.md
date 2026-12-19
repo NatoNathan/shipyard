@@ -245,10 +245,10 @@ packages:
 |-------|--------------|-------------|
 | `go` | `version.go` or a `// version:` comment in `go.mod` | Go modules (or tag-only) |
 | `npm` | `package.json` | Node.js packages |
-| `python` | `__init__.py` or `setup.py` | Python packages |
+| `python` | `pyproject.toml`, `__version__.py` or `setup.py` | Python packages |
 | `helm` | `Chart.yaml` | Helm charts |
 | `cargo` | `Cargo.toml` | Rust crates |
-| `deno` | `deno.json` | Deno modules |
+| `deno` | `deno.json` or `deno.jsonc` | Deno modules |
 | `docker` | `Dockerfile` / `Containerfile` | Container images (file or git tags) |
 | `terraform` | none (git tags) | Terraform modules; `opentofu` is an alias |
 | `custom` | regex-located files | Anything else (file or git tags) |

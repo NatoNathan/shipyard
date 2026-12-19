@@ -1,0 +1,121 @@
+WEBVTT
+
+00:00.300 --> 00:02.460
+Friday. Four fifty-nine.
+
+00:02.540 --> 00:03.620
+Your code’s ready.
+
+00:03.660 --> 00:04.820
+Your release notes?
+
+00:04.860 --> 00:06.060
+Still blank.
+
+00:06.520 --> 00:07.800
+Meet Shipyard.
+
+00:08.820 --> 00:11.660
+Write one short note with each pull request.
+
+00:11.700 --> 00:14.340
+Your team reviews it right alongside the code.
+
+00:14.420 --> 00:15.510
+Before you ship,
+
+00:15.540 --> 00:18.590
+preview exactly which packages will change.
+
+00:18.620 --> 00:20.230
+Then, in one command,
+
+00:20.260 --> 00:23.220
+Shipyard calculates the next semantic versions,
+
+00:23.260 --> 00:24.430
+updates your changelogs,
+
+00:24.460 --> 00:26.100
+and creates Git tags.
+
+00:26.560 --> 00:28.040
+Working in a monorepo?
+
+00:28.080 --> 00:30.090
+Keep linked packages in sync,
+
+00:30.120 --> 00:31.520
+even across languages.
+
+00:31.550 --> 00:34.090
+One workflow covers Go, npm,
+
+00:34.190 --> 00:36.970
+Python, Rust, Helm, and Deno.
+
+00:39.840 --> 00:41.980
+Need to know what shipped for a particular team?
+
+00:42.240 --> 00:43.970
+Capture the team and ticket number
+
+00:44.000 --> 00:45.540
+as custom metadata.
+
+00:45.600 --> 00:47.090
+Then filter the release notes
+
+00:47.120 --> 00:48.860
+to just their changes.
+
+00:48.960 --> 00:50.940
+Make the changelog yours.
+
+00:51.040 --> 00:52.410
+With custom templates,
+
+00:52.440 --> 00:54.690
+you can put the ticket beside each change,
+
+00:54.720 --> 00:56.210
+and set your own format for
+
+00:56.240 --> 00:57.980
+Git tags and commit messages.
+
+00:58.320 --> 01:00.300
+Share those templates and metadata rules
+
+01:00.320 --> 01:03.180
+across repositories with external configuration.
+
+01:03.360 --> 01:05.890
+Pull defaults from Git or HTTPS,
+
+01:05.920 --> 01:07.580
+and override them locally.
+
+01:07.680 --> 01:08.980
+Testing a new feature?
+
+01:09.040 --> 01:11.010
+Cut a snapshot for a pull request,
+
+01:11.040 --> 01:13.780
+or take a beta through to a release candidate.
+
+01:13.840 --> 01:15.730
+When you're ready, publish to GitHub
+
+01:15.760 --> 01:17.740
+from your GitHub Actions workflow.
+
+01:18.080 --> 01:19.890
+Spend Friday building.
+
+01:19.920 --> 01:22.370
+Let Shipyard handle the release paperwork.
+
+01:23.000 --> 01:24.600
+Get started on GitHub.

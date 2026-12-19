@@ -13,7 +13,11 @@
 
 ## What is Shipyard?
 
-Shipyard automates semantic versioning, changelog generation, and release management for both monorepos and single-package repositories. Instead of manually updating version numbers and changelogs, you create "consignments" (cargo manifests describing changes), and Shipyard automatically calculates version bumps, navigates your fleet to new version ports, updates ship's logs (changelogs), and plants harbor markers (git tags).
+Shipyard automates semantic versioning, changelogs, and releases for monorepos and single-package repositories. Add a short Markdown note (a *consignment*) to each pull request. Shipyard uses those notes to calculate package versions, update changelogs, and create Git tags.
+
+[![Watch the Shipyard overview, from pull request to release (1 minute 26 seconds)](docs/public/shipyard.jpg)](docs/public/shipyard.mp4)
+
+**[Watch the overview (1:26)](docs/public/shipyard.mp4)** · [English captions](docs/public/shipyard.vtt) · [Quick start](docs/guide/quick-start.md)
 
 ### Workflow Overview
 
@@ -32,10 +36,11 @@ ship's manifest      chart your course    port                 your voyage
 - **📦 Monorepo Support** - Manage multiple packages with inter-package dependencies
 - **🔗 Version Propagation** - Linked dependencies automatically propagate version changes
 - **📝 Markdown Consignments** - Track cargo (changes) as reviewable markdown manifests in PRs
-- **🎨 Custom Templates** - Fully customizable changelog and release note formats
+- **🎨 Custom Templates** - Format changelogs, Git tags, commit messages, and release notes
+- **Custom Metadata** - Validate ticket IDs and team names, then filter release notes by team
 - **🌐 Remote Config** - Share templates, metadata fields and pre-release settings across repositories with `extends` (URL, git or file; cached, pinnable, optional token auth)
 - **🐙 GitHub Integration** - Optional automated GitHub release creation
-- **🚀 Multi-Ecosystem** - Supports Go, NPM, Python, Helm, Cargo (Rust), and Deno
+- **🚀 Multi-Ecosystem** - Supports Go, npm, Python, Helm, Cargo (Rust), Deno, Docker, Terraform/OpenTofu, and custom version files
 
 ## Quick Start
 

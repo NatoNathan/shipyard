@@ -103,7 +103,7 @@ The merged `.Metadata` is a plain merge: when two consignments set the same key,
 
 Consignments without a field are common, so guard reads with `with` or `if`. Printing a missing key directly gives `<no value>`:
 
-```gotemplate
+```text
 {{ range .Consignments }}- {{ .Summary }}{{ with .Metadata.issue }} ({{ . }}){{ end }}
 {{ end }}
 ```
@@ -143,7 +143,7 @@ shipyard add -p web -t patch -s "Fix logout redirect" \
 
 The changelog line becomes `- Fix logout redirect ([#WEB-31](https://jira.example.com/browse/WEB-31))`. If you would rather not type the URL each time, leave `issueUrl` out and build the link in your own changelog template. Changelog templates get one entry per version under `.Entries`:
 
-```gotemplate
+```text
 # Changelog
 {{ range .Entries }}
 ## {{ .Version }}
@@ -212,7 +212,7 @@ metadata:
       minLength: 10
 ```
 
-```gotemplate
+```text
 {{ range .Consignments }}- {{ .Summary }}
 {{- with .Metadata.migration }}
   **Migration:** {{ . }}
@@ -224,7 +224,7 @@ metadata:
 
 ### Reference tickets in the release commit
 
-```gotemplate
+```text
 chore(release): {{ range .Packages }}{{ .Name }}@{{ .NewVersion }} {{ end }}
 
 {{ range .Consignments }}{{ with .Metadata.issue }}Refs: {{ . }}
@@ -251,7 +251,7 @@ metadata:
 shipyard add -p web -t minor -s "New checkout" -m labels=ui,payments -m risk=4
 ```
 
-```gotemplate
+```text
 {{ range .Consignments }}- {{ .Summary }}{{ with .Metadata.labels }} [{{ join ", " . }}]{{ end }}{{ if ge (int (.Metadata.risk | default 0)) 4 }} (high risk){{ end }}
 {{ end }}
 ```

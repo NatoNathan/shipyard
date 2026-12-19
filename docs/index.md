@@ -5,8 +5,8 @@ titleTemplate: Release management for monorepos
 
 hero:
   name: SEMVER · CHANGELOGS · RELEASES
-  text: Release management that lives in your pull requests.
-  tagline: Write a consignment with each change. Shipyard works out the next version for every package in your repo, follows the dependency graph, writes the changelog and tags the release.
+  text: Plan your release in every pull request.
+  tagline: Add a short note with each change. Shipyard calculates package versions, writes changelogs and tags your release.
   actions:
     - theme: brand
       text: Get started
@@ -18,16 +18,22 @@ hero:
 features:
   - title: Changes reviewed like code
     details: Consignments are markdown files with YAML frontmatter, so reviewers see the version impact in the pull request diff.
+    link: /guide/concepts#consignments
   - title: Dependency-aware bumps
-    details: Linked and fixed strategies carry bumps through the package graph, and cycles are grouped so their packages move together.
+    details: Linked packages follow dependency changes. Fixed packages keep their version until you record a change for them.
+    link: /guide/monorepos
   - title: Prereleases and snapshots
-    details: Cut alpha, beta and rc builds, promote them through stages, or stamp a timestamped snapshot for a CI build.
+    details: Promote builds from alpha to beta to release candidate, or create a timestamped snapshot for a pull request.
+    link: /guide/prereleases
   - title: Your templates
-    details: Changelogs, tag names and commit messages are Go templates with Sprig functions, built in or your own.
-  - title: Built for CI
-    details: Every command takes --json and --quiet, and Shipyard ships as a binary, an npm package and a container image.
+    details: Format changelogs, tag names and commit messages with Go templates. Share defaults across repositories with external configuration.
+    link: /configuration#extends
+  - title: Custom metadata
+    details: Capture ticket IDs and team names, validate them on entry and filter release notes by team.
+    link: /guide/metadata
   - title: Verifiable releases
     details: Release archives and container images carry GitHub build provenance attestations you can check before you run them.
+    link: /guide/installation#verify-a-release
 ---
 
 ## Install
