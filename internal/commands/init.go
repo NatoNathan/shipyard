@@ -23,6 +23,14 @@ type InitOptions struct {
 	Yes    bool // Skip prompts and use defaults
 	JSON   bool // Output in JSON format
 	Quiet  bool // Suppress output
+
+	// Load configures how the --remote source is fetched when it is checked
+	// (tests inject a fetcher here).
+	Load config.LoadOptions
+
+	// extends is the parsed --remote entry, set by runInit after it has been
+	// fetched and validated.
+	extends *config.RemoteConfig
 }
 
 // NewInitCommand creates the init command
@@ -71,7 +79,7 @@ default configurations.`,
 	}
 
 	cmd.Flags().BoolVarP(&force, "force", "f", false, "force re-initialization if already initialized")
-	cmd.Flags().StringVarP(&remote, "remote", "r", "", "remote configuration URL to extend from")
+	cmd.Flags().StringVarP(&remote, "remote", "r", "", "remote configuration to extend from (https URL, git URL#path@ref, or local path); fetched and validated now")
 	cmd.Flags().BoolVarP(&yes, "yes", "y", false, "skip all prompts and accept defaults")
 
 	return cmd
@@ -97,6 +105,16 @@ func runInit(projectPath string, options InitOptions) error {
 
 	if fileutil.PathExists(configPath) && !options.Force {
 		return shipyarderrors.NewConfigError("shipyard already initialized (use --force to reinitialize)", nil)
+	}
+
+	// Fetch and validate the remote config once, before anything is written,
+	// so a bad source fails here and not on every later command.
+	if options.Remote != "" {
+		entry, err := checkInitRemote(projectPath, shipyardDir, options)
+		if err != nil {
+			return shipyarderrors.NewConfigError(fmt.Sprintf("remote configuration %q is not usable", options.Remote), err)
+		}
+		options.extends = &entry
 	}
 
 	log.Info("Initializing Shipyard...")
@@ -197,6 +215,28 @@ func applyMonorepoTagDefault(cfg *config.Config) {
 	}
 }
 
+// checkInitRemote parses the --remote value and fetches it with the same
+// rules as loading a config (allowed keys, nesting, checksum...). A relative
+// local path is given relative to the working directory but stored relative to
+// the .shipyard directory, which is where the config file lives.
+func checkInitRemote(projectPath, shipyardDir string, options InitOptions) (config.RemoteConfig, error) {
+	entry, err := config.ParseRemoteConfig(options.Remote)
+	if err != nil {
+		return config.RemoteConfig{}, err
+	}
+	if entry.File != "" && !filepath.IsAbs(entry.File) {
+		rel, err := filepath.Rel(shipyardDir, filepath.Join(projectPath, filepath.FromSlash(entry.File)))
+		if err != nil {
+			return config.RemoteConfig{}, err
+		}
+		entry.File = filepath.ToSlash(rel)
+	}
+	if err := config.CheckExtends([]config.RemoteConfig{entry}, shipyardDir, options.Load); err != nil {
+		return config.RemoteConfig{}, err
+	}
+	return entry, nil
+}
+
 // generateConfiguration creates a configuration based on detected packages
 func generateConfiguration(projectPath string, options InitOptions) (*config.Config, error) {
 	log := logger.Get()
@@ -223,7 +263,9 @@ func generateConfiguration(projectPath string, options InitOptions) (*config.Con
 	}
 
 	// Add remote config if provided
-	if options.Remote != "" {
+	if options.extends != nil {
+		cfg.Extends = []config.RemoteConfig{*options.extends}
+	} else if options.Remote != "" {
 		cfg.Extends = []config.RemoteConfig{config.NewRemoteConfig(options.Remote)}
 	}
 
