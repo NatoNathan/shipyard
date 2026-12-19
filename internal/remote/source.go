@@ -186,7 +186,8 @@ func (s Source) Validate() error {
 		if s.URL == "" || s.Path == "" {
 			return errors.New("git source requires a url and a path")
 		}
-		if hasPrefixFold(s.URL, "http://") {
+		// http:// and git:// are both unauthenticated plaintext transports.
+		if hasPrefixFold(s.URL, "http://") || hasPrefixFold(s.URL, "git://") {
 			return insecureURLError("repository", s.URL)
 		}
 		if strings.Contains(s.URL, "://") {
