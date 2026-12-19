@@ -263,6 +263,17 @@ func (r *resolver) resolveExtends(entries []RemoteConfig, baseDir string, parent
 		if err != nil {
 			return nil, fmt.Errorf("invalid extends[%d] in %s: %w", i, parentName, err)
 		}
+		// A remote config may not name environment variables to send: that
+		// would let it direct any secret of this process to a host of its
+		// choosing. Its bases on the same host inherit its own auth instead.
+		if parent != nil && parent.Kind != remote.KindFile {
+			if rc.Auth != "" {
+				return nil, fmt.Errorf("extends[%d] in %s: auth is not allowed in a remote config; entries on the same host inherit its auth", i, parentName)
+			}
+			if parent.TokenEnv != "" && sameHost(*parent, src) {
+				src.TokenEnv = parent.TokenEnv
+			}
+		}
 		canon := src.Canonical()
 		if depth > MaxExtendsDepth {
 			return nil, fmt.Errorf("extends nests deeper than %d levels at %s (chain: %s)",
@@ -467,14 +478,17 @@ func ownLayer(doc *remoteDoc, src remote.Source) (*layer, error) {
 //	https://...              (URL-sourced config)
 //	/absolute/path           (file-sourced config)
 //
-// Builtins (the builtin: prefix is the only thing that marks one: a bare name
-// is a file path), inline content (contains a newline), fully qualified
+// Builtins (the builtin: prefix, or the named aliases "changelog" and
+// "release-notes"; any other bare name is a file path), inline content (contains a newline), fully qualified
 // sources (git:, https://, file:<abs>) and absolute paths pass through. The
 // returned hint, when non-nil, says where to fetch the template from through
 // the cache, and with which auth.
 func rewriteTemplateSource(cfgSrc remote.Source, s string) (string, *remote.Source, error) {
 	switch {
 	case s == "", strings.HasPrefix(s, "builtin:"), strings.Contains(s, "\n"):
+		return s, nil, nil
+	case s == "changelog", s == "release-notes":
+		// Named aliases for the default builtin templates, not file paths.
 		return s, nil, nil
 	case strings.HasPrefix(s, "git:"), hasPrefixFold(s, "https://"):
 		abs, err := remote.ParseSource(s)
