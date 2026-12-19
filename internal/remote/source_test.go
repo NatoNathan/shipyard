@@ -84,7 +84,7 @@ func TestSourceValidate(t *testing.T) {
 		{"git protocol", Source{Kind: KindGit, URL: "git://h.io/r", Path: "a"}, "insecure URL"},
 		{"git protocol uppercase", Source{Kind: KindGit, URL: "GIT://h.io/r", Path: "a"}, "insecure URL"},
 		{"git over ssh", Source{Kind: KindGit, URL: "ssh://git@h.io/r", Path: "a"}, ""},
-		{"ref with space",Source{Kind: KindGit, URL: "https://h.io/r", Path: "a", Ref: "a b"}, "invalid git ref"},
+		{"ref with space", Source{Kind: KindGit, URL: "https://h.io/r", Path: "a", Ref: "a b"}, "invalid git ref"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
