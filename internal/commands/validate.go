@@ -1,14 +1,17 @@
 package commands
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 
 	"github.com/NatoNathan/shipyard/internal/config"
 	"github.com/NatoNathan/shipyard/internal/consignment"
 	"github.com/NatoNathan/shipyard/internal/graph"
+	"github.com/NatoNathan/shipyard/internal/remote"
 	"github.com/NatoNathan/shipyard/internal/ui"
 	"github.com/spf13/cobra"
 )
@@ -28,7 +31,13 @@ func NewValidateCommand() *cobra.Command {
 		Short:   "Inspect the hull before departure",
 		Long: `Validate shipyard configuration, consignment files, and the dependency graph.
 
-Reports any errors or warnings found during validation.`,
+Reports any errors or warnings found during validation.
+
+Remote configs listed in "extends" (and the templates they reference) are always
+refetched, bypassing the cache. A source that cannot be refreshed is an error
+even if a cached copy exists. Unreachable sources, keys a remote config may not
+set, extends cycles, nesting deeper than 5 levels and checksum mismatches are
+all reported.`,
 		Example: `  # Validate everything
   shipyard validate
 
@@ -48,17 +57,25 @@ func runValidate(flags GlobalFlags) error {
 	if err != nil {
 		return fmt.Errorf("failed to get current directory: %w", err)
 	}
-	return runValidateWithDir(cwd, flags)
+	return runValidateWithDir(cwd, flags, config.LoadOptions{})
 }
 
-func runValidateWithDir(projectPath string, flags GlobalFlags) error {
+// runValidateWithDir validates the project. load configures extends
+// resolution; Refresh and FailOnStale are always forced on.
+func runValidateWithDir(projectPath string, flags GlobalFlags, load config.LoadOptions) error {
 	var validationErrors []string
 	var warnings []string
 
-	// 1. Load and validate config
-	cfg, err := config.LoadFromDir(projectPath)
+	// 1. Load and validate config. Remote sources are always refetched and a
+	// stale cached copy counts as a failure.
+	load.Refresh = true
+	load.FailOnStale = true
+	cfg, err := config.LoadFromDirWithOptions(projectPath, load)
 	if err != nil {
 		validationErrors = append(validationErrors, fmt.Sprintf("config load error: %s", err))
+	}
+	if cfg != nil {
+		validationErrors = append(validationErrors, checkRemoteTemplates(cfg)...)
 	}
 
 	if cfg != nil {
@@ -154,4 +171,30 @@ func runValidateWithDir(projectPath string, flags GlobalFlags) error {
 	}
 
 	return nil
+}
+
+// checkRemoteTemplates refetches the templates that came from remote configs,
+// bypassing the cache; a stale copy is a failure.
+func checkRemoteTemplates(cfg *config.Config) []string {
+	r := cfg.Resolution
+	if r == nil || len(r.TemplateSources) == 0 || r.Fetcher == nil {
+		return nil
+	}
+	keys := make([]string, 0, len(r.TemplateSources))
+	for k := range r.TemplateSources {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	var errs []string
+	for _, k := range keys {
+		src := r.TemplateSources[k]
+		res, err := r.Fetcher.Fetch(context.Background(), src, remote.FetchOptions{Refresh: true})
+		switch {
+		case err != nil:
+			errs = append(errs, fmt.Sprintf("remote template %s: %s", src.Canonical(), err))
+		case res.Stale:
+			errs = append(errs, fmt.Sprintf("remote template %s: could not be refreshed, only a stale cached copy is available: %s", src.Canonical(), res.Warning))
+		}
+	}
+	return errs
 }

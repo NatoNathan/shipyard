@@ -35,6 +35,11 @@ type Config struct {
 	History      HistoryConfig     `yaml:"history,omitempty"`
 	GitHub       GitHubConfig      `yaml:"github,omitempty"`
 	PreRelease   PreReleaseConfig  `yaml:"prerelease,omitempty"`
+
+	// Resolution records how `extends` was resolved (provenance and the
+	// remote template sources). It is nil for a config that was not loaded
+	// through Load/LoadFromDir, and never serialised.
+	Resolution *Resolution `yaml:"-" json:"-" mapstructure:"-"`
 }
 
 // PreReleaseConfig holds pre-release stage definitions and snapshot template
@@ -127,13 +132,28 @@ func (c *PreReleaseConfig) sortedStages() []StageConfig {
 	return sorted
 }
 
-// RemoteConfig represents a remote configuration source
+// RemoteConfig is one entry of the `extends` list: a configuration source
+// that is fetched and merged beneath the local config. See extends.go.
+//
+// Exactly one of URL, Git and File is set. In YAML an entry is either an
+// object with these fields or a single string (see ParseRemoteConfig).
 type RemoteConfig struct {
-	URL  string `yaml:"url,omitempty"`
-	Git  string `yaml:"git,omitempty"`
+	// URL is an https URL of the config document.
+	URL string `yaml:"url,omitempty"`
+	// Git is a repository URL; Path and Ref locate the file inside it.
+	Git string `yaml:"git,omitempty"`
+	// Path is the file inside the repository (default .shipyard/shipyard.yaml).
 	Path string `yaml:"path,omitempty"`
-	Ref  string `yaml:"ref,omitempty"`
+	// Ref is a branch, tag or full commit hash (default main).
+	Ref string `yaml:"ref,omitempty"`
+	// File is a local path, relative to the directory of the config file
+	// that contains the entry.
+	File string `yaml:"file,omitempty"`
+	// Auth is the NAME of an environment variable holding an access token.
+	// It is never the token itself.
 	Auth string `yaml:"auth,omitempty"`
+	// Checksum pins a url entry's content: "sha256:<hex>".
+	Checksum string `yaml:"checksum,omitempty"`
 }
 
 // TemplateConfig holds template definitions
@@ -356,48 +376,6 @@ func (c *Config) GetPackage(name string) (Package, bool) {
 	return Package{}, false
 }
 
-// Merge merges this config with another, with the overlay taking precedence
-func (c *Config) Merge(overlay *Config) *Config {
-	merged := &Config{
-		Packages:     append([]Package{}, c.Packages...),
-		Extends:      append([]RemoteConfig{}, c.Extends...),
-		Templates:    c.Templates,
-		Metadata:     c.Metadata,
-		Consignments: c.Consignments,
-		History:      c.History,
-		GitHub:       c.GitHub,
-		PreRelease:   c.PreRelease,
-	}
-
-	// Append overlay packages
-	merged.Packages = append(merged.Packages, overlay.Packages...)
-
-	// Overlay takes precedence for other fields
-	if len(overlay.Extends) > 0 {
-		merged.Extends = overlay.Extends
-	}
-	if overlay.Templates.Changelog != nil || overlay.Templates.TagName != nil || overlay.Templates.ReleaseNotes != nil || overlay.Templates.CommitMessage != nil {
-		merged.Templates = overlay.Templates
-	}
-	if len(overlay.Metadata.Fields) > 0 {
-		merged.Metadata = overlay.Metadata
-	}
-	if overlay.Consignments.Path != "" {
-		merged.Consignments = overlay.Consignments
-	}
-	if overlay.History.Path != "" {
-		merged.History = overlay.History
-	}
-	if overlay.GitHub.Owner != "" || overlay.GitHub.Repo != "" {
-		merged.GitHub = overlay.GitHub
-	}
-	if len(overlay.PreRelease.Stages) > 0 || overlay.PreRelease.SnapshotTagTemplate != "" {
-		merged.PreRelease = overlay.PreRelease
-	}
-
-	return merged
-}
-
 // WithDefaults returns a config with default values applied.
 // Performs a deep copy so the original config is not modified.
 func (c *Config) WithDefaults() *Config {
@@ -406,6 +384,7 @@ func (c *Config) WithDefaults() *Config {
 		Consignments: c.Consignments,
 		History:      c.History,
 		GitHub:       c.GitHub,
+		Resolution:   c.Resolution,
 	}
 
 	// Deep copy Extends
@@ -461,79 +440,4 @@ func (c *Config) WithDefaults() *Config {
 	}
 
 	return &result
-}
-
-// NewRemoteConfig parses a remote configuration source string into a typed
-// remote config descriptor. HTTP/file sources are stored as URL sources, while
-// git-style sources populate Git, Path, and Ref.
-func NewRemoteConfig(value string) RemoteConfig {
-	var rc RemoteConfig
-	rc.parseImplied(value)
-	return rc
-}
-
-// UnmarshalYAML implements custom unmarshaling for RemoteConfig
-func (rc *RemoteConfig) UnmarshalYAML(unmarshal func(interface{}) error) error {
-	// Try string format first (implied type detection)
-	var str string
-	if err := unmarshal(&str); err == nil {
-		rc.parseImplied(str)
-		return nil
-	}
-
-	// Fall back to object format
-	type rawConfig RemoteConfig
-	var raw rawConfig
-	if err := unmarshal(&raw); err != nil {
-		return err
-	}
-	*rc = RemoteConfig(raw)
-	return nil
-}
-
-// parseImplied detects type from string format
-func (rc *RemoteConfig) parseImplied(value string) {
-	// Git URL patterns
-	if strings.HasPrefix(value, "git@") ||
-		strings.HasPrefix(value, "ssh://") ||
-		strings.Contains(value, ".git") {
-		rc.parseGitURL(value)
-		return
-	}
-
-	// HTTP(S) URL
-	if strings.HasPrefix(value, "http://") || strings.HasPrefix(value, "https://") {
-		if strings.Contains(value, ".git") || strings.Contains(value, "#") {
-			rc.parseGitURL(value)
-		} else {
-			rc.URL = value
-		}
-		return
-	}
-
-	// Default: treat as direct URL
-	rc.URL = value
-}
-
-// parseGitURL extracts git URL, path, and ref from fragment syntax
-func (rc *RemoteConfig) parseGitURL(value string) {
-	parts := strings.SplitN(value, "#", 2)
-	rc.Git = parts[0]
-
-	if len(parts) == 2 {
-		fragment := parts[1]
-		if idx := strings.LastIndex(fragment, "@"); idx != -1 {
-			rc.Path = fragment[:idx]
-			rc.Ref = fragment[idx+1:]
-		} else {
-			rc.Path = fragment
-		}
-	}
-
-	if rc.Path == "" {
-		rc.Path = "shipyard.yaml"
-	}
-	if rc.Ref == "" {
-		rc.Ref = "main"
-	}
 }

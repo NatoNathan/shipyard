@@ -7,8 +7,19 @@ import (
 	"github.com/NatoNathan/shipyard/internal/config"
 	"github.com/NatoNathan/shipyard/internal/ecosystem"
 	"github.com/NatoNathan/shipyard/internal/git"
+	"github.com/NatoNathan/shipyard/internal/template"
 	"github.com/NatoNathan/shipyard/pkg/semver"
 )
+
+// remoteTemplatesFor returns the template sources that came from remote
+// configs (fetched through the cache with their config's auth), or nil.
+func remoteTemplatesFor(cfg *config.Config) *template.RemoteTemplates {
+	r := cfg.Resolution
+	if r == nil || len(r.TemplateSources) == 0 {
+		return nil
+	}
+	return &template.RemoteTemplates{Fetcher: r.Fetcher, Sources: r.TemplateSources, Refresh: r.Refresh, Warn: r.Warner.Warn}
+}
 
 // tagTemplateFor returns the tag template a package uses, as either a source
 // (builtin:..., file, URL) or inline content. Mirrors the resolution in the
@@ -37,6 +48,7 @@ func tagTemplateFor(cfg *config.Config, pkg config.Package) (source, inline stri
 func tagPatternFor(projectPath string, cfg *config.Config, pkg config.Package) (ecosystem.TagPattern, error) {
 	gen := changelog.NewChangelogGenerator()
 	gen.SetBaseDir(projectPath)
+	gen.SetRemoteTemplates(remoteTemplatesFor(cfg))
 
 	source, inline := tagTemplateFor(cfg, pkg)
 	var (

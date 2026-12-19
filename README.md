@@ -33,7 +33,7 @@ ship's manifest      chart your course    port                 your voyage
 - **🔗 Version Propagation** - Linked dependencies automatically propagate version changes
 - **📝 Markdown Consignments** - Track cargo (changes) as reviewable markdown manifests in PRs
 - **🎨 Custom Templates** - Fully customizable changelog and release note formats
-- **🌐 Remote Config** *(planned)* - `extends` is parsed but not fetched or merged yet
+- **🌐 Remote Config** - Share templates, metadata fields and pre-release settings across repositories with `extends` (URL, git or file; cached, pinnable, optional token auth)
 - **🐙 GitHub Integration** - Optional automated GitHub release creation
 - **🚀 Multi-Ecosystem** - Supports Go, NPM, Python, Helm, Cargo (Rust), and Deno
 

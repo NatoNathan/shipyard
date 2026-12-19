@@ -22,18 +22,24 @@ func RenderReleaseNotes(entries []history.Entry) (string, error) {
 // - "changelog" - auto-maps to changelog template for multi-version
 // - "release-notes" - auto-maps to release-notes template for single-version
 func RenderReleaseNotesWithTemplate(entries []history.Entry, templateSource string) (string, error) {
-	return renderWithMode(entries, templateSource, TemplateTypeReleaseNotes)
+	return renderWithMode(entries, templateSource, TemplateTypeReleaseNotes, nil)
 }
 
 // RenderChangelogWithTemplate renders a multi-version changelog.
 // Custom templates always receive a ChangelogContext as context.
 func RenderChangelogWithTemplate(entries []history.Entry, templateSource string) (string, error) {
-	return renderWithMode(entries, templateSource, TemplateTypeChangelog)
+	return renderWithMode(entries, templateSource, TemplateTypeChangelog, nil)
+}
+
+// RenderChangelogWithRemote is RenderChangelogWithTemplate for a template
+// source that may come from a remote config (see RemoteTemplates).
+func RenderChangelogWithRemote(entries []history.Entry, templateSource string, r *RemoteTemplates) (string, error) {
+	return renderWithMode(entries, templateSource, TemplateTypeChangelog, r)
 }
 
 // renderWithMode is the shared implementation. mode controls the context type used
 // for custom (non-alias) template sources.
-func renderWithMode(entries []history.Entry, templateSource string, mode TemplateType) (string, error) {
+func renderWithMode(entries []history.Entry, templateSource string, mode TemplateType, r *RemoteTemplates) (string, error) {
 	if len(entries) == 0 {
 		return "No releases found\n", nil
 	}
@@ -57,6 +63,7 @@ func renderWithMode(entries []history.Entry, templateSource string, mode Templat
 	}
 
 	loader := NewTemplateLoader()
+	loader.SetRemoteTemplates(r)
 	renderer := NewTemplateRenderer()
 
 	templateContent, err := loader.Load(source, templateType)

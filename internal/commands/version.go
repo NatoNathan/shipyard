@@ -240,6 +240,7 @@ func runVersionWithDir(projectPath string, opts *VersionCommandOptions) (err err
 	// 7. Generate tag names (needed for history entries)
 	generator := changelog.NewChangelogGenerator()
 	generator.SetBaseDir(projectPath)
+	generator.SetRemoteTemplates(remoteTemplatesFor(cfg))
 
 	globalTagTemplateSource := "builtin:default"
 	globalTagTemplateInline := ""
@@ -368,7 +369,7 @@ func runVersionWithDir(projectPath string, opts *VersionCommandOptions) (err err
 			templateSource = cfg.Templates.Changelog.Source
 		}
 
-		changelogContent, err := template.RenderChangelogWithTemplate(pkgEntries, templateSource)
+		changelogContent, err := template.RenderChangelogWithRemote(pkgEntries, templateSource, remoteTemplatesFor(cfg))
 		if err != nil {
 			return fmt.Errorf("failed to generate changelog for %s: %w", pkg.Name, err)
 		}

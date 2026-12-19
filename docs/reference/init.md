@@ -32,6 +32,7 @@ These global options are provided by the root command:
 | `--json` | `-j` | Output in JSON format |
 | `--quiet` | `-q` | Suppress non-error output |
 | `--verbose` | `-v` | Verbose output |
+| `--refresh-config` | | Refetch remote configs instead of using the cache |
 
 ## Options
 
@@ -43,16 +44,25 @@ Force re-initialization if already initialized.
 shipyard init --force
 ```
 
-### `--remote <url>`, `-r`
+### `--remote <source>`, `-r`
 
-Write an `extends` entry for a remote configuration URL.
+Write an `extends` entry for a remote configuration source: an https URL, a git URL with
+`#path@ref` (path defaults to `.shipyard/shipyard.yaml`, ref to `main`), or a local path. The source
+is fetched and validated once, before anything is written, so a bad URL, an unreachable repository, a
+disallowed key or a cycle fails `init` with the cause and leaves the repository untouched. A relative
+local path is given relative to the working directory and stored relative to `.shipyard/`.
 
-> **Not implemented yet:** `extends` is saved to the config but never fetched or merged, so this flag
-> currently has no effect on how Shipyard behaves. See [`extends`](../configuration.md#extends).
+From then on every command fetches and merges it. See [`extends`](../configuration.md#extends) for
+the merge rules, caching, `auth` and pinning.
 
 ```bash
 shipyard init --remote https://example.com/shipyard-config.yaml
+shipyard init --remote github.com/my-org/shipyard-config#.shipyard/shipyard.yaml@v3
+shipyard init --remote ./team-defaults.yaml
 ```
+
+The written entry is the structured form (`url:`, or `git:`/`path:`/`ref:`, or `file:`); add `auth:`
+or `checksum:` to it by hand if you need them.
 
 ### `--yes`, `-y`
 
