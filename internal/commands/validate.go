@@ -133,7 +133,7 @@ func runValidateWithDir(projectPath string, flags GlobalFlags) error {
 		fmt.Println()
 		fmt.Println("Errors:")
 		for _, e := range validationErrors {
-			fmt.Printf("  - %s\n", e)
+			fmt.Printf("  - %s\n", ui.SanitizeText(e))
 		}
 	}
 
@@ -141,7 +141,7 @@ func runValidateWithDir(projectPath string, flags GlobalFlags) error {
 		fmt.Println()
 		fmt.Println("Warnings:")
 		for _, w := range warnings {
-			fmt.Printf("  - %s\n", w)
+			fmt.Printf("  - %s\n", ui.SanitizeText(w))
 		}
 	}
 

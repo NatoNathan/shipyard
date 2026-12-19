@@ -3,6 +3,7 @@ package consignment
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -362,4 +363,17 @@ func TestReadPendingConsignments_FailsOnInvalidFile(t *testing.T) {
 	cs, err := ReadPendingConsignments(dir, []string{"core"})
 	require.NoError(t, err)
 	assert.Len(t, cs, 1)
+}
+
+func TestReadPendingConsignments_ErrorIsSanitized(t *testing.T) {
+	dir := t.TempDir()
+	invalid := "---\nid: 20260101-000000-bbbbbb\ntimestamp: 2026-01-01T00:00:00Z\npackages: [core]\nchangeType: \"\\e]0;pwned\\a\"\n---\n\nbad\n"
+	invalid = strings.Replace(invalid, "\\e", "\x1b", 1)
+	invalid = strings.Replace(invalid, "\\a", "\x07", 1)
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "b.md"), []byte(invalid), 0644))
+
+	_, err := ReadPendingConsignments(dir, nil)
+	require.Error(t, err)
+	assert.NotContains(t, err.Error(), "\x1b")
+	assert.NotContains(t, err.Error(), "\x07")
 }

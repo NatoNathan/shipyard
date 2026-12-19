@@ -194,8 +194,8 @@ func (l *TemplateLoader) loadFile(path string) (string, error) {
 
 // loadHTTPS loads a template from an HTTPS URL
 func (l *TemplateLoader) loadHTTPS(url string) (string, error) {
-	if l.authToken != "" && !strings.HasPrefix(strings.ToLower(url), "https://") {
-		return "", fmt.Errorf("refusing to send credentials over insecure URL %s: use https", url)
+	if !strings.HasPrefix(strings.ToLower(url), "https://") {
+		return "", fmt.Errorf("refusing to load template from insecure URL %s: use https", url)
 	}
 
 	client := &http.Client{
@@ -205,9 +205,11 @@ func (l *TemplateLoader) loadHTTPS(url string) (string, error) {
 			if len(via) >= maxTemplateRedirects {
 				return fmt.Errorf("stopped after %d redirects", maxTemplateRedirects)
 			}
+			if req.URL.Scheme != "https" {
+				return fmt.Errorf("refusing redirect to insecure URL %s: use https", req.URL)
+			}
 			if l.authToken != "" && len(via) > 0 {
-				original := via[0].URL
-				if req.URL.Scheme != "https" || req.URL.Host != original.Host {
+				if req.URL.Host != via[0].URL.Host {
 					return fmt.Errorf("refusing authenticated redirect to different origin")
 				}
 			}
@@ -269,6 +271,9 @@ func (l *TemplateLoader) loadGit(source string) (string, error) {
 	gitURL, templatePath, ref := parseGitSource(source)
 	if gitURL == "" || templatePath == "" {
 		return "", fmt.Errorf("invalid git source format: %s", source)
+	}
+	if strings.HasPrefix(strings.ToLower(gitURL), "http://") {
+		return "", fmt.Errorf("refusing to clone template repository over insecure URL %s: use https", gitURL)
 	}
 	cleanTemplatePath := filepath.Clean(templatePath)
 	if filepath.IsAbs(cleanTemplatePath) || cleanTemplatePath == ".." || strings.HasPrefix(cleanTemplatePath, ".."+string(filepath.Separator)) {

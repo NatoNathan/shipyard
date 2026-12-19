@@ -276,7 +276,7 @@ func outputTableWithBumps(grouped map[string][]*consignment.Consignment, version
 		// Quiet mode: just package names and bump types
 		for _, pkg := range tableKeys {
 			bump := versionBumps[pkg]
-			fmt.Printf("%s: %s\n", pkg, bump.ChangeType)
+			fmt.Printf("%s: %s\n", ui.SanitizeText(pkg), ui.SanitizeText(string(bump.ChangeType)))
 		}
 		return nil
 	}
@@ -290,11 +290,11 @@ func outputTableWithBumps(grouped map[string][]*consignment.Consignment, version
 		bump := versionBumps[pkg]
 		consignments := grouped[pkg]
 		rows = append(rows, []string{
-			pkg,
-			bump.OldVersion.String(),
-			bump.NewVersion.String(),
-			ui.ChangeTypeBadge(string(bump.ChangeType)),
-			string(bump.Source),
+			ui.SanitizeText(pkg),
+			ui.SanitizeText(bump.OldVersion.String()),
+			ui.SanitizeText(bump.NewVersion.String()),
+			ui.ChangeTypeBadge(ui.SanitizeText(string(bump.ChangeType))),
+			ui.SanitizeText(string(bump.Source)),
 			strconv.Itoa(len(consignments)),
 		})
 	}
@@ -312,11 +312,11 @@ func outputTableWithBumps(grouped map[string][]*consignment.Consignment, version
 				continue
 			}
 			fmt.Println()
-			fmt.Println(ui.Section(pkg))
+			fmt.Println(ui.Section(ui.SanitizeText(pkg)))
 			for _, c := range consignments {
-				fmt.Println(ui.KeyValue("ID", c.ID))
-				fmt.Println(ui.KeyValue("Type", string(c.ChangeType)))
-				fmt.Println(ui.KeyValue("Summary", c.Summary))
+				fmt.Println(ui.KeyValue("ID", ui.SanitizeText(c.ID)))
+				fmt.Println(ui.KeyValue("Type", ui.SanitizeText(string(c.ChangeType))))
+				fmt.Println(ui.KeyValue("Summary", ui.SanitizeText(c.Summary)))
 			}
 		}
 	}

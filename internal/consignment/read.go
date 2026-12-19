@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/NatoNathan/shipyard/internal/fileutil"
+	"github.com/NatoNathan/shipyard/internal/ui"
 
 	"github.com/NatoNathan/shipyard/pkg/types"
 	"github.com/yuin/goldmark"
@@ -129,7 +130,7 @@ func ReadAllConsignments(consignmentDir string) ([]*Consignment, error) {
 	}
 
 	for _, pe := range parseErrors {
-		fmt.Fprintf(os.Stderr, "Warning: skipping invalid consignment %s: %v\n", pe.File, pe.Err)
+		fmt.Fprintf(os.Stderr, "Warning: skipping invalid consignment %s: %s\n", ui.SanitizeText(pe.File), ui.SanitizeText(fmt.Sprint(pe.Err)))
 	}
 
 	return consignments, nil
@@ -150,7 +151,7 @@ func ReadAllConsignmentsFiltered(consignmentDir string, packageFilter []string) 
 	}
 
 	for _, pe := range parseErrors {
-		fmt.Fprintf(os.Stderr, "Warning: skipping invalid consignment %s: %v\n", pe.File, pe.Err)
+		fmt.Fprintf(os.Stderr, "Warning: skipping invalid consignment %s: %s\n", ui.SanitizeText(pe.File), ui.SanitizeText(fmt.Sprint(pe.Err)))
 	}
 
 	return consignments, nil
@@ -167,7 +168,7 @@ func ReadPendingConsignments(consignmentDir string, packageFilter []string) ([]*
 	if len(parseErrors) > 0 {
 		msgs := make([]string, 0, len(parseErrors))
 		for _, pe := range parseErrors {
-			msgs = append(msgs, fmt.Sprintf("%s: %v", pe.File, pe.Err))
+			msgs = append(msgs, ui.SanitizeText(fmt.Sprintf("%s: %v", pe.File, pe.Err)))
 		}
 		return nil, fmt.Errorf("%d invalid consignment(s), fix or remove them before releasing:\n  %s",
 			len(parseErrors), strings.Join(msgs, "\n  "))
