@@ -336,11 +336,12 @@ shipyard cfg view [OPTIONS]
 The `config show` command displays the current shipyard configuration with all defaults applied. It:
 
 1. Loads the configuration from `.shipyard/shipyard.yaml`
-2. Resolves any remote/extended configurations
+2. Fetches and merges any remote configs listed in [`extends`](./configuration.md)
 3. Applies default values for unset fields
-4. Outputs the full resolved configuration
+4. Outputs the full resolved configuration, with where each value came from
 
-Outputs as YAML by default, or JSON with the `--json` flag.
+Outputs as YAML by default, or JSON with the `--json` flag. With `--local` it prints only the local
+file, as written, without fetching anything.
 
 **Maritime Metaphor**: Read the ship's charter—see the full orders including all standing instructions.
 
@@ -353,6 +354,13 @@ These global options are provided by the root command:
 | `--json` | `-j` | Output in JSON format |
 | `--quiet` | `-q` | Suppress non-error output |
 | `--verbose` | `-v` | Verbose output |
+| `--refresh-config` | | Refetch remote configs (and their templates) instead of using the cache |
+
+### Options
+
+| Option | Description |
+|--------|-------------|
+| `--local` | Show only the local config file as written: `extends` is not resolved, nothing is fetched and no defaults are added |
 
 ### Examples
 
@@ -408,6 +416,54 @@ shipyard config show --json
 }
 ```
 
+#### Origins
+
+When the config extends remote configs, `config show` also says where the winning value of each
+template slot, each metadata field and the pre-release section came from: `local`, or the canonical
+form of the remote source (`https://...`, `git:<url>#<path>@<ref>` or `file:<path>`).
+
+In YAML the origins are a trailing comment block, so the output is still the config:
+
+```yaml
+templates:
+  changelog:
+    source: git:https://github.com/org/cfg#.shipyard/templates/changelog.tmpl@v3
+  commitMessage:
+    inline: local commit
+# ...
+
+# Origins (where each value comes from):
+#   metadata.fields.ticket: git:https://github.com/org/cfg#.shipyard/shipyard.yaml@v3
+#   templates.changelog: git:https://github.com/org/cfg#.shipyard/shipyard.yaml@v3
+#   templates.commitMessage: local
+```
+
+With `--json` they are a separate top-level `origins` object, so the config's shape is unchanged:
+
+```json
+{
+  "Packages": [ ... ],
+  "Templates": { ... },
+  "origins": {
+    "templates.changelog": "git:https://github.com/org/cfg#.shipyard/shipyard.yaml@v3",
+    "templates.commitMessage": "local",
+    "metadata.fields.ticket": "git:https://github.com/org/cfg#.shipyard/shipyard.yaml@v3"
+  }
+}
+```
+
+Keys are `templates.<slot>`, `metadata.fields.<name>` and `prerelease`; only values that are set
+are listed. Tokens are never printed: `auth` shows only the name of the environment variable.
+
+#### Only the Local File
+
+```bash
+shipyard config show --local
+```
+
+Prints the local file as written (and no origins). Use it to see what to edit, since commands that
+write the config only ever write the local file.
+
 #### Multi-Package Repository
 
 ```bash
@@ -421,7 +477,7 @@ Shows all packages, their ecosystems, dependency relationships, and template ove
 | Code | Meaning |
 |------|---------|
 | 0 | Success - configuration displayed |
-| 1 | Error - failed to load or marshal configuration |
+| 1 | Error - failed to load or marshal configuration, or a remote config could not be resolved |
 
 ### Behavior Details
 
@@ -429,7 +485,7 @@ Shows all packages, their ecosystems, dependency relationships, and template ove
 
 The output shows the **resolved** configuration after applying:
 - Default values for unset fields
-- Merged remote/extended configurations
+- Merged remote/extended configurations (see [`extends`](./configuration.md)): templates per slot, metadata fields by name, pre-release settings wholesale, the local config always winning
 - Default template sources (`builtin:default`)
 - Default paths for consignments and history
 
@@ -487,6 +543,7 @@ These global options are provided by the root command:
 | `--json` | `-j` | Output in JSON format |
 | `--quiet` | `-q` | Suppress non-error output |
 | `--verbose` | `-v` | Verbose output |
+| `--refresh-config` | | Refetch remote configs instead of using the cache |
 
 ### Options
 
@@ -498,16 +555,25 @@ Force re-initialization if already initialized.
 shipyard init --force
 ```
 
-#### `--remote <url>`, `-r`
+#### `--remote <source>`, `-r`
 
-Write an `extends` entry for a remote configuration URL.
+Write an `extends` entry for a remote configuration source: an https URL, a git URL with
+`#path@ref` (path defaults to `.shipyard/shipyard.yaml`, ref to `main`), or a local path. The source
+is fetched and validated once, before anything is written, so a bad URL, an unreachable repository, a
+disallowed key or a cycle fails `init` with the cause and leaves the repository untouched. A relative
+local path is given relative to the working directory and stored relative to `.shipyard/`.
 
-> **Not implemented yet:** `extends` is saved to the config but never fetched or merged, so this flag
-> currently has no effect on how Shipyard behaves. See [`extends`](./configuration.md).
+From then on every command fetches and merges it. See [`extends`](./configuration.md) for
+the merge rules, caching, `auth` and pinning.
 
 ```bash
 shipyard init --remote https://example.com/shipyard-config.yaml
+shipyard init --remote github.com/my-org/shipyard-config#.shipyard/shipyard.yaml@v3
+shipyard init --remote ./team-defaults.yaml
 ```
+
+The written entry is the structured form (`url:`, or `git:`/`path:`/`ref:`, or `file:`); add `auth:`
+or `checksum:` to it by hand if you need them.
 
 #### `--yes`, `-y`
 
@@ -2920,6 +2986,7 @@ The `validate` command checks the health of your shipyard setup. It:
 2. Validates dependency references between packages
 3. Parses all pending consignment files for errors
 4. Builds the dependency graph and checks for cycles
+5. Refetches every remote config in [`extends`](./configuration.md) (and the templates they reference), bypassing the cache
 
 Reports errors and warnings found during validation.
 
@@ -2934,6 +3001,7 @@ These global options are provided by the root command:
 | `--json` | `-j` | Output in JSON format |
 | `--quiet` | `-q` | Suppress non-error output |
 | `--verbose` | `-v` | Verbose output |
+| `--refresh-config` | | Always on for `validate`: remote sources are refetched |
 
 ### Examples
 
@@ -3013,9 +3081,29 @@ Cycles are reported as warnings, not errors.
 |-------|----------|----------|
 | Config file loads successfully | Config | Error |
 | Config passes schema validation | Config | Error |
+| Every remote source in `extends` is reachable | Remote config | Error |
+| A source that could only be served from a stale cached copy | Remote config | Error |
+| Remote configs set only `templates`, `metadata`, `prerelease`, `extends` | Remote config | Error |
+| `extends` has no cycles and nests at most 5 levels | Remote config | Error |
+| Checksums (`checksum: sha256:...`) match | Remote config | Error |
+| Remote templates (relative sources included) can be fetched | Remote config | Error |
 | Package dependency references exist | Dependencies | Error |
 | Consignment files parse correctly | Consignments | Error |
 | Dependency graph has no cycles | Graph | Warning |
+
+#### Remote Configs
+
+Other commands use a cached copy of a remote config for up to an hour and fall back to an older one
+(with a warning) when a refetch fails. `validate` is the check that tells you the truth: it always
+refetches, and a source it could only serve from the cache is reported as an error.
+
+```
+Errors:
+  - config load error: failed to resolve extends: remote config git:https://github.com/org/cfg#.shipyard/shipyard.yaml@main: could not be refreshed, only a stale cached copy is available: could not refresh ...
+```
+
+Disallowed keys, cycles (the chain of sources is printed), nesting deeper than 5 levels and checksum
+mismatches are reported the same way, naming the source.
 
 #### Quiet Mode
 

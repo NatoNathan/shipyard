@@ -18,6 +18,7 @@ The `validate` command checks the health of your shipyard setup. It:
 2. Validates dependency references between packages
 3. Parses all pending consignment files for errors
 4. Builds the dependency graph and checks for cycles
+5. Refetches every remote config in [`extends`](../configuration.md#extends) (and the templates they reference), bypassing the cache
 
 Reports errors and warnings found during validation.
 
@@ -32,6 +33,7 @@ These global options are provided by the root command:
 | `--json` | `-j` | Output in JSON format |
 | `--quiet` | `-q` | Suppress non-error output |
 | `--verbose` | `-v` | Verbose output |
+| `--refresh-config` | | Always on for `validate`: remote sources are refetched |
 
 ## Examples
 
@@ -111,9 +113,29 @@ Cycles are reported as warnings, not errors.
 |-------|----------|----------|
 | Config file loads successfully | Config | Error |
 | Config passes schema validation | Config | Error |
+| Every remote source in `extends` is reachable | Remote config | Error |
+| A source that could only be served from a stale cached copy | Remote config | Error |
+| Remote configs set only `templates`, `metadata`, `prerelease`, `extends` | Remote config | Error |
+| `extends` has no cycles and nests at most 5 levels | Remote config | Error |
+| Checksums (`checksum: sha256:...`) match | Remote config | Error |
+| Remote templates (relative sources included) can be fetched | Remote config | Error |
 | Package dependency references exist | Dependencies | Error |
 | Consignment files parse correctly | Consignments | Error |
 | Dependency graph has no cycles | Graph | Warning |
+
+### Remote Configs
+
+Other commands use a cached copy of a remote config for up to an hour and fall back to an older one
+(with a warning) when a refetch fails. `validate` is the check that tells you the truth: it always
+refetches, and a source it could only serve from the cache is reported as an error.
+
+```
+Errors:
+  - config load error: failed to resolve extends: remote config git:https://github.com/org/cfg#.shipyard/shipyard.yaml@main: could not be refreshed, only a stale cached copy is available: could not refresh ...
+```
+
+Disallowed keys, cycles (the chain of sources is printed), nesting deeper than 5 levels and checksum
+mismatches are reported the same way, naming the source.
 
 ### Quiet Mode
 
