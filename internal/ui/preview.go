@@ -62,9 +62,9 @@ func renderPackageChange(change PackageChange) string {
 	var lines []string
 
 	// Package name and version diff
-	pkgName := packageNameStyle.Render(change.Name)
+	pkgName := packageNameStyle.Render(SanitizeText(change.Name))
 	versionDiff := RenderVersionDiff(change.OldVersion, change.NewVersion)
-	changeType := changeTypeStyle.Render(fmt.Sprintf("(%s)", change.ChangeType))
+	changeType := changeTypeStyle.Render(fmt.Sprintf("(%s)", SanitizeText(change.ChangeType)))
 
 	lines = append(lines, fmt.Sprintf("%s: %s %s", pkgName, versionDiff, changeType))
 
@@ -72,7 +72,7 @@ func renderPackageChange(change PackageChange) string {
 	if len(change.Changes) > 0 {
 		lines = append(lines, "  Changes:")
 		for _, item := range change.Changes {
-			lines = append(lines, changeItemStyle.Render("• "+item))
+			lines = append(lines, changeItemStyle.Render("• "+SanitizeText(item)))
 		}
 	}
 
