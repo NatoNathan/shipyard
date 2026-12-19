@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.8.3] - 2026-12-19
+**Package**: shipyard
+
+### Bug Fixes
+- Harden against untrusted input: require https for remote templates, strip terminal control sequences from consignment text in CLI output, and verify build provenance in upgrade and install.sh
+
 ## [0.8.2] - 2026-12-14
 **Package**: shipyard
 

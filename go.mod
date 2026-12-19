@@ -1,6 +1,6 @@
 module github.com/NatoNathan/shipyard
 
-// version: 0.8.2
+// version: 0.8.3
 
 go 1.26.12
 

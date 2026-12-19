@@ -316,5 +316,18 @@
         "changeType": "patch"
       }
     ]
+  },
+  {
+    "version": "0.8.3",
+    "package": "shipyard",
+    "tag": "v0.8.3",
+    "timestamp": "2026-12-19T16:22:59.993731257Z",
+    "consignments": [
+      {
+        "id": "20261219-023936-t4bzlf",
+        "summary": "Harden against untrusted input: require https for remote templates, strip terminal control sequences from consignment text in CLI output, and verify build provenance in upgrade and install.sh",
+        "changeType": "patch"
+      }
+    ]
   }
 ]
