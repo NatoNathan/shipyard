@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.10.0] - 2026-12-19
+**Package**: shipyard
+
+### Features
+- Add a GitHub Action (NatoNathan/shipyard) that installs the Shipyard CLI on Linux and macOS runners, verified by checksum and build provenance
+
 ## [0.9.0] - 2026-12-19
 **Package**: shipyard
 

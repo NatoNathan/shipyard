@@ -347,5 +347,18 @@
         "changeType": "minor"
       }
     ]
+  },
+  {
+    "version": "0.10.0",
+    "package": "shipyard",
+    "tag": "v0.10.0",
+    "timestamp": "2026-12-19T16:44:45.572613628Z",
+    "consignments": [
+      {
+        "id": "20261219-163929-p8b8l3",
+        "summary": "Add a GitHub Action (NatoNathan/shipyard) that installs the Shipyard CLI on Linux and macOS runners, verified by checksum and build provenance",
+        "changeType": "minor"
+      }
+    ]
   }
 ]
