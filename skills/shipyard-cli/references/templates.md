@@ -141,6 +141,8 @@ With `--all-versions` the template gets the changelog data above.
 
 Shipyard templates have access to Go template functions plus Sprig functions.
 
+> **Git template refs:** `git:<repo>#<path>@<ref>` accepts a branch, a tag, a full 40-character commit hash or a `refs/...` name (default `main`). A bare name that is both a branch and a tag resolves to the branch; use `refs/tags/<name>` for the tag. `<repo>` may be an `https://` or `ssh` URL, or a scheme-less host such as `github.com/org/repo` (meaning `https://github.com/org/repo`). Commit hashes are fetched directly when the server allows it, else via a full clone, so the commit must be reachable from a branch or tag.
+
 > **Remote template trust boundary:** Treat templates loaded from HTTP(S), git, or shared remote configuration as trusted code from that source. By default, Shipyard removes Sprig's environment and DNS helpers (`env`, `expandenv`, `getHostByName`) so templates cannot read process secrets or perform DNS lookups. Environment access is only available when trusted application code explicitly opts in. Remote template downloads must use `https://` (plain `http://` URLs, `git:http://` clone URLs and redirects that downgrade to `http://` are refused) and use bounded timeouts, response-size limits, and redirect limits; git template sources are shallow-cloned with a timeout and read only normalized in-repository paths.
 
 ### String Functions
