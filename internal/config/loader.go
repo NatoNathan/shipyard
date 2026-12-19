@@ -28,7 +28,7 @@ func LoadWithOptions(configPath string, opts LoadOptions) (*Config, error) {
 }
 
 // LoadLocal loads the local config file exactly as written: `extends` is
-// parsed but not resolved, and nothing is fetched.
+// parsed but not resolved, nothing is fetched and defaults are not applied.
 func LoadLocal(configPath string) (*Config, error) {
 	v := viper.New()
 	v.SetConfigFile(configPath)
@@ -84,8 +84,12 @@ func loadViper(v *viper.Viper, dir string, opts LoadOptions, resolveExtends bool
 		}
 	}
 
-	// Apply defaults
-	result := cfg.WithDefaults()
+	// Apply defaults. A local-only load is shown as written, so it keeps
+	// the file's values without defaults.
+	result := &cfg
+	if resolveExtends {
+		result = cfg.WithDefaults()
+	}
 
 	// Validate
 	if err := result.Validate(); err != nil {
