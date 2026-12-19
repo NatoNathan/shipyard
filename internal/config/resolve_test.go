@@ -467,6 +467,43 @@ func TestLoad_Auth(t *testing.T) {
 	})
 }
 
+func TestLoad_NestedAuth(t *testing.T) {
+	const token = "s3cr3t-token-value"
+
+	t.Run("a remote config may not set auth on its own bases", func(t *testing.T) {
+		h := newHost(t, map[string]string{"/base.yaml": baseA})
+		h.files["/mid.yaml"] = fmt.Sprintf("extends:\n  - url: %s\n    auth: OTHER_SECRET\n", h.url("/base.yaml"))
+		e := newEnv(t, h, map[string]string{"OTHER_SECRET": token})
+		dir := project(t, "extends: ["+h.url("/mid.yaml")+"]\n")
+
+		_, err := LoadFromDirWithOptions(dir, e.opts)
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), "auth is not allowed in a remote config")
+		assert.NotContains(t, err.Error(), token)
+		assert.Empty(t, h.authOf("/base.yaml"), "the base must not have been requested with a token")
+	})
+
+	t.Run("bases on the same host inherit the parent's auth", func(t *testing.T) {
+		h := newHost(t, map[string]string{"/base.yaml": baseA})
+		h.files["/mid.yaml"] = "extends: [" + h.url("/base.yaml") + "]\n"
+		e := newEnv(t, h, map[string]string{"MY_TOKEN": token})
+		dir := project(t, fmt.Sprintf("extends:\n  - url: %s\n    auth: MY_TOKEN\n", h.url("/mid.yaml")))
+
+		_, err := LoadFromDirWithOptions(dir, e.opts)
+		require.NoError(t, err)
+		assert.Contains(t, h.authOf("/mid.yaml"), token)
+		assert.Contains(t, h.authOf("/base.yaml"), token)
+	})
+
+	t.Run("bases on another host get no auth", func(t *testing.T) {
+		parent, err := remote.NewURLSource("https://a.example.com/mid.yaml")
+		require.NoError(t, err)
+		other, err := remote.NewURLSource("https://b.example.com/base.yaml")
+		require.NoError(t, err)
+		assert.False(t, sameHost(parent, other))
+	})
+}
+
 func TestLoad_StringAndObjectForms(t *testing.T) {
 	h := newHost(t, map[string]string{"/a.yaml": baseA, "/b.yaml": baseB})
 	for name, extends := range map[string]string{
@@ -559,6 +596,8 @@ func TestRewriteTemplateSource(t *testing.T) {
 		{"url sibling", web, "x.tmpl", "https://example.com/cfg/dir/x.tmpl", "https://example.com/cfg/dir/x.tmpl", ""},
 		{"file relative", file, "./t/x.tmpl", "/etc/shipyard/base/t/x.tmpl", "", ""},
 		{"builtin passes", git, "builtin:default", "builtin:default", "", ""},
+		{"changelog alias passes", git, "changelog", "changelog", "", ""},
+		{"release-notes alias passes", web, "release-notes", "release-notes", "", ""},
 		{"inline passes", git, "line1\nline2", "line1\nline2", "", ""},
 		{"absolute path passes", git, "/opt/x.tmpl", "/opt/x.tmpl", "", ""},
 		{"file: absolute passes", git, "file:/opt/x.tmpl", "file:/opt/x.tmpl", "", ""},

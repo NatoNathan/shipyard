@@ -867,7 +867,8 @@ A relative template `source` in a remote config is resolved against that config'
 
 On merge the source is rewritten to a fully qualified form (`git:<url>#<path>@<ref>`, an https URL or
 an absolute file path), so `config show` prints where it really points. Inline templates, `builtin:`
-names (the `builtin:` prefix is what marks a builtin; a bare name is a file path) and sources that are
+names (the `builtin:` prefix is what marks a builtin; apart from the aliases `changelog` and
+`release-notes`, a bare name is a file path) and sources that are
 already absolute or fully qualified are left unchanged.
 
 Templates that come from a remote config are fetched through the same cache as the config and, for
@@ -893,6 +894,11 @@ used when it cannot be determined).
 With no `auth`, no credentials are sent. With `auth: NAME`, the token is read from the environment
 variable `NAME`; an empty or unset variable is an error. The token is sent only to that source (and to
 template sources on the same host) and never appears in output, errors, `config show` or the cache.
+
+`auth` may only be set in your local config (or in a config extended from a local file). A remote
+config that sets `auth` on its own `extends` entries is an error, so a shared config cannot direct
+your environment variables to a host of its choosing. Its bases on the same host inherit the `auth`
+you gave it; bases on other hosts are fetched without credentials.
 
 ```yaml
 extends:
