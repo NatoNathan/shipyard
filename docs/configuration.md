@@ -277,6 +277,25 @@ Each template accepts either:
 - `source`: Path to `.tmpl` file, builtin name, HTTP(S) URL, or git source (`git:<repo>#<path>@<ref>`)
 - `inline`: Template content directly in YAML
 
+#### Git template sources
+
+`git:<repo>#<path>@<ref>` reads one file from a git repository:
+
+- `<repo>` is an `https://` or `ssh` URL, or a scheme-less host such as `github.com/org/repo` (read as `https://github.com/org/repo`).
+- `<ref>` is a branch, a tag, a full 40-character commit hash, or a full `refs/...` name. It defaults to `main`.
+  When a name is both a branch and a tag, the branch wins; use `refs/tags/<name>` to force the tag.
+- A commit hash pins the template to exact content. Shipyard first asks the server for that commit directly; servers that refuse
+  (many do) fall back to cloning the repository and checking the commit out, which only works when the commit is reachable from a
+  branch or tag.
+
+```yaml
+templates:
+  changelog:
+    source: git:github.com/org/templates#changelog.tmpl@v1.2.0
+  tagName:
+    source: git:github.com/org/templates#tag.tmpl@0123456789abcdef0123456789abcdef01234567
+```
+
 Each template must be a map. A bare string such as `tagName: "v{{.Version}}"` fails to load with
 `expected a map or struct, got "string"`.
 
