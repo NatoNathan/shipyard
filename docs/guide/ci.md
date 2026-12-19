@@ -2,6 +2,23 @@
 
 A common setup has two jobs: one that checks each pull request has a consignment, and one that releases from `main` when consignments are pending. Shipyard uses both on itself.
 
+## Install Shipyard
+
+On GitHub Actions, the repository is itself an action that installs the CLI and adds it to `PATH`:
+
+```yaml
+- uses: NatoNathan/shipyard@v0.10.0
+  with:
+    version: v0.10.0 # optional; defaults to the latest release
+```
+
+| Input | Default | Use |
+| --- | --- | --- |
+| `version` | `latest` | Release to install, with or without the leading `v` |
+| `github-token` | `${{ github.token }}` | Looks up the latest release and verifies build provenance; needs no extra permissions |
+
+The `version` output holds the version that was installed. The download is checked against the release checksums and its [build provenance](./installation.md#verify-a-release). The action runs on Linux and macOS runners and is available from `v0.10.0`; the ref after `@` selects the action, and `version` selects the CLI, so set both to pin a release. On Windows runners, or on other CI systems, use `npm install -g shipyard-cli` or another [install channel](./installation.md).
+
 ## Check pull requests
 
 ```yaml
@@ -19,7 +36,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - run: npm install -g shipyard-cli
+      - uses: NatoNathan/shipyard@v0.10.0
       - name: Require a consignment
         run: |
           git diff --name-only --diff-filter=A "origin/${{ github.base_ref }}...HEAD" \
@@ -50,7 +67,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - run: npm install -g shipyard-cli
+      - uses: NatoNathan/shipyard@v0.10.0
       - name: Version if consignments are pending
         run: |
           if shipyard status --json | jq -e 'length > 0' > /dev/null; then

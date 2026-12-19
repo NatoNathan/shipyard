@@ -298,6 +298,13 @@ shipyard release --draft
 
 ## CI/CD Integration
 
+### GitHub Actions - Installing Shipyard
+
+`NatoNathan/shipyard` is a GitHub Action (from `v0.10.0`) that installs the CLI on Linux and macOS
+runners, verifies the checksum and build provenance, and adds it to `PATH`. Inputs: `version`
+(default `latest`; accepts `v0.10.0` or `0.10.0`) and `github-token` (default `github.token`).
+Output: `version`. On Windows runners use `npm install -g shipyard-cli`.
+
 ### GitHub Actions - Basic
 
 Things these examples rely on: the runner needs the `shipyard` binary, a full checkout with tags
@@ -324,7 +331,7 @@ jobs:
           fetch-depth: 0
 
       - name: Install shipyard
-        run: curl -sSL https://raw.githubusercontent.com/natonathan/shipyard/main/install.sh | INSTALL_DIR="$HOME/.local/bin" sh
+        uses: NatoNathan/shipyard@v0.10.0
 
       - name: Check for pending consignments
         id: check
@@ -377,7 +384,7 @@ jobs:
           fetch-depth: 0
 
       - name: Install shipyard
-        run: curl -sSL https://raw.githubusercontent.com/natonathan/shipyard/main/install.sh | INSTALL_DIR="$HOME/.local/bin" sh
+        uses: NatoNathan/shipyard@v0.10.0
 
       - name: Validate Shipyard configuration and consignments
         run: shipyard validate
@@ -425,7 +432,7 @@ jobs:
           fetch-depth: 0
 
       - name: Install shipyard
-        run: curl -sSL https://raw.githubusercontent.com/natonathan/shipyard/main/install.sh | INSTALL_DIR="$HOME/.local/bin" sh
+        uses: NatoNathan/shipyard@v0.10.0
 
       - name: Apply versions
         env:

@@ -32,6 +32,14 @@ curl -sSL https://raw.githubusercontent.com/natonathan/shipyard/main/install.sh 
 
 The npm package downloads the binary for your platform when it is installed.
 
+## GitHub Actions
+
+```yaml
+- uses: NatoNathan/shipyard@v0.10.0
+```
+
+This installs the latest release on a Linux or macOS runner and verifies it. See [Continuous integration](./ci.md#install-shipyard) for the inputs.
+
 ## Docker
 
 Images are published to GHCR for `linux/amd64` and `linux/arm64`, tagged `latest`, `vX.Y.Z` and `X.Y.Z`.

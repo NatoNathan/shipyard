@@ -55,6 +55,13 @@ curl -sSL https://raw.githubusercontent.com/natonathan/shipyard/main/install.sh 
 
 ---
 
+**GitHub Actions (Linux/macOS runners)**:
+```yaml
+- uses: NatoNathan/shipyard@v0.10.0
+```
+
+---
+
 **Homebrew (macOS/Linux)**:
 ```bash
 brew install natonathan/tap/shipyard

@@ -1,0 +1,67 @@
+name: Setup Shipyard
+description: Install the Shipyard CLI, verified by checksum and build provenance, and add it to PATH
+author: Nathan Tamez
+
+branding:
+  icon: anchor
+  color: blue
+
+inputs:
+  version:
+    description: Shipyard release to install, such as v0.9.0 or 0.9.0. Defaults to the latest release.
+    required: false
+    default: latest
+  github-token:
+    description: >-
+      Token used to look up the latest release and to verify the build provenance of the download.
+      It needs no permissions beyond reading public data.
+    required: false
+    default: ${{ github.token }}
+
+outputs:
+  version:
+    description: The Shipyard version that was installed, such as v0.9.0
+    value: ${{ steps.install.outputs.version }}
+
+runs:
+  using: composite
+  steps:
+    - name: Install Shipyard
+      id: install
+      shell: bash
+      env:
+        SHIPYARD_VERSION_INPUT: ${{ inputs.version }}
+        GH_TOKEN: ${{ inputs.github-token }}
+        SHIPYARD_ACTION_PATH: ${{ github.action_path }}
+      run: |
+        set -euo pipefail
+
+        case "${RUNNER_OS}" in
+          Linux|macOS) ;;
+          *)
+            echo "::error::The Shipyard action supports Linux and macOS runners, not ${RUNNER_OS}. On Windows, install with: npm install -g shipyard-cli"
+            exit 1
+            ;;
+        esac
+
+        version="${SHIPYARD_VERSION_INPUT}"
+        if [ -z "${version}" ] || [ "${version}" = "latest" ]; then
+          # Ask with the token: the unauthenticated API is rate limited per runner IP.
+          if command -v gh >/dev/null 2>&1 && [ -n "${GH_TOKEN}" ]; then
+            version="$(gh release view --repo NatoNathan/shipyard --json tagName --jq .tagName)"
+          else
+            version="latest"
+          fi
+        else
+          version="v${version#v}"
+        fi
+
+        install_dir="${RUNNER_TEMP}/shipyard-bin"
+        mkdir -p "${install_dir}"
+        export PATH="${install_dir}:${PATH}"
+
+        VERSION="${version}" INSTALL_DIR="${install_dir}" sh "${SHIPYARD_ACTION_PATH}/install.sh"
+
+        echo "${install_dir}" >> "${GITHUB_PATH}"
+        installed="$("${install_dir}/shipyard" --version | sed -E 's/^shipyard version ([^ ]+).*/\1/')"
+        echo "version=${installed}" >> "${GITHUB_OUTPUT}"

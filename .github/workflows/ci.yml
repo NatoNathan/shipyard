@@ -93,6 +93,42 @@ jobs:
           token: ${{ secrets.CODECOV_TOKEN }}
           files: ./junit.xml
 
+  action:
+    name: Action (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install the latest release
+        id: latest
+        uses: ./
+
+      - name: Check the latest install
+        env:
+          INSTALLED: ${{ steps.latest.outputs.version }}
+        run: |
+          shipyard --version
+          shipyard --version | grep -qF "shipyard version ${INSTALLED} "
+          shipyard status
+
+      - name: Install a pinned release
+        id: pinned
+        uses: ./
+        with:
+          version: "0.9.0"
+
+      - name: Check the pinned install
+        env:
+          INSTALLED: ${{ steps.pinned.outputs.version }}
+        run: |
+          test "${INSTALLED}" = "v0.9.0"
+          shipyard --version | grep -qF "shipyard version v0.9.0 "
+
   security:
     name: Security
     runs-on: ubuntu-latest
