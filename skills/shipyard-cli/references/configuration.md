@@ -334,7 +334,7 @@ templates:
 ```yaml
 templates:
   changelog:
-    source: https://raw.githubusercontent.com/org/repo/main/templates/changelog.tmpl
+    source: https://raw.githubusercontent.com/org/repo/main/templates/changelog.tmpl  # https only; http:// is refused
 ```
 
 **Supported:**

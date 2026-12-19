@@ -131,7 +131,7 @@ func runRemoveWithDir(projectPath string, opts *RemoveCommandOptions) error {
 		fmt.Println()
 		fmt.Println(ui.SuccessMessage(fmt.Sprintf("Removed %d consignment(s)", len(removedIDs))))
 		for _, id := range removedIDs {
-			fmt.Printf("  - %s\n", id)
+			fmt.Printf("  - %s\n", ui.SanitizeText(id))
 		}
 		fmt.Println()
 	}

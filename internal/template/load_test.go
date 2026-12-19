@@ -164,6 +164,12 @@ func TestLoadTemplate_Inline(t *testing.T) {
 	}
 }
 
+func newTLSLoader(server *httptest.Server) *TemplateLoader {
+	loader := NewTemplateLoader()
+	loader.transport = server.Client().Transport
+	return loader
+}
+
 func TestLoadTemplate_HTTPS(t *testing.T) {
 	t.Run("loads from local HTTPS server with auth", func(t *testing.T) {
 		server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -172,8 +178,7 @@ func TestLoadTemplate_HTTPS(t *testing.T) {
 		}))
 		defer server.Close()
 
-		loader := NewTemplateLoader()
-		loader.transport = server.Client().Transport
+		loader := newTLSLoader(server)
 		loader.SetAuthToken("test-token")
 		content, err := loader.Load(server.URL + "/template.tmpl")
 
@@ -182,13 +187,13 @@ func TestLoadTemplate_HTTPS(t *testing.T) {
 	})
 
 	t.Run("rejects oversized content length", func(t *testing.T) {
-		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("Content-Length", "11")
 			_, _ = w.Write([]byte("hello world"))
 		}))
 		defer server.Close()
 
-		loader := NewTemplateLoader()
+		loader := newTLSLoader(server)
 		loader.SetMaxResponseBytes(5)
 		_, err := loader.Load(server.URL + "/template.tmpl")
 
@@ -197,12 +202,12 @@ func TestLoadTemplate_HTTPS(t *testing.T) {
 	})
 
 	t.Run("rejects streaming response beyond limit", func(t *testing.T) {
-		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			_, _ = w.Write([]byte("hello world"))
 		}))
 		defer server.Close()
 
-		loader := NewTemplateLoader()
+		loader := newTLSLoader(server)
 		loader.SetMaxResponseBytes(5)
 		_, err := loader.Load(server.URL + "/template.tmpl")
 
@@ -211,21 +216,20 @@ func TestLoadTemplate_HTTPS(t *testing.T) {
 	})
 
 	t.Run("limits redirects", func(t *testing.T) {
-		server := httptest.NewServer(nil)
+		server := httptest.NewTLSServer(nil)
 		server.Config.Handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			http.Redirect(w, r, server.URL+r.URL.Path, http.StatusFound)
 		})
 		defer server.Close()
 
-		loader := NewTemplateLoader()
-		_, err := loader.Load(server.URL + "/template.tmpl")
+		_, err := newTLSLoader(server).Load(server.URL + "/template.tmpl")
 
 		require.Error(t, err)
 		assert.Contains(t, err.Error(), "redirects")
 	})
 
 	t.Run("allows unauthenticated same-origin redirect", func(t *testing.T) {
-		server := httptest.NewServer(nil)
+		server := httptest.NewTLSServer(nil)
 		server.Config.Handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			if r.URL.Path == "/start" {
 				http.Redirect(w, r, server.URL+"/final", http.StatusFound)
@@ -235,49 +239,99 @@ func TestLoadTemplate_HTTPS(t *testing.T) {
 		})
 		defer server.Close()
 
-		loader := NewTemplateLoader()
-		content, err := loader.Load(server.URL + "/start")
+		content, err := newTLSLoader(server).Load(server.URL + "/start")
 
 		require.NoError(t, err)
 		assert.Equal(t, "redirected template", content)
 	})
 
-	t.Run("refuses to send token over plain http", func(t *testing.T) {
-		requests := 0
-		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			requests++
-			_, _ = w.Write([]byte("remote template"))
-		}))
-		defer server.Close()
+	t.Run("refuses plain http templates without making a request", func(t *testing.T) {
+		tests := []struct {
+			name  string
+			token string
+		}{
+			{"no token", ""},
+			{"with token", "test-token"},
+		}
+		for _, tt := range tests {
+			t.Run(tt.name, func(t *testing.T) {
+				requests := 0
+				server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+					requests++
+					_, _ = w.Write([]byte("remote template"))
+				}))
+				defer server.Close()
 
-		loader := NewTemplateLoader()
-		loader.SetAuthToken("test-token")
-		_, err := loader.Load(server.URL + "/template.tmpl")
+				loader := NewTemplateLoader()
+				loader.SetAuthToken(tt.token)
+				_, err := loader.Load(server.URL + "/template.tmpl")
 
-		require.Error(t, err)
-		assert.Contains(t, err.Error(), "insecure URL")
-		assert.Equal(t, 0, requests, "no request should be made when the token would be sent in cleartext")
+				require.Error(t, err)
+				assert.Contains(t, err.Error(), "insecure URL")
+				assert.Contains(t, err.Error(), "use https")
+				assert.Equal(t, 0, requests, "no request should be made over plain http")
+			})
+		}
 	})
 
-	t.Run("rejects authenticated redirect to insecure target", func(t *testing.T) {
-		insecure := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	t.Run("rejects redirect that downgrades to http", func(t *testing.T) {
+		for _, token := range []string{"", "test-token"} {
+			requests := 0
+			insecure := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				requests++
+				_, _ = w.Write([]byte("should not be reached"))
+			}))
+			server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				http.Redirect(w, r, insecure.URL+"/final", http.StatusFound)
+			}))
+
+			loader := newTLSLoader(server)
+			loader.SetAuthToken(token)
+			_, err := loader.Load(server.URL + "/start")
+
+			require.Error(t, err, "token=%q", token)
+			assert.Contains(t, err.Error(), "insecure URL")
+			assert.Equal(t, 0, requests)
+			server.Close()
+			insecure.Close()
+		}
+	})
+
+	t.Run("rejects authenticated redirect to different https origin", func(t *testing.T) {
+		other := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			_, _ = w.Write([]byte("should not be reached"))
 		}))
-		defer insecure.Close()
-
+		defer other.Close()
 		server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			http.Redirect(w, r, insecure.URL+"/final", http.StatusFound)
+			http.Redirect(w, r, other.URL+"/final", http.StatusFound)
 		}))
 		defer server.Close()
 
-		loader := NewTemplateLoader()
-		loader.transport = server.Client().Transport
+		loader := newTLSLoader(server)
 		loader.SetAuthToken("test-token")
 		_, err := loader.Load(server.URL + "/start")
 
 		require.Error(t, err)
 		assert.Contains(t, err.Error(), "authenticated redirect")
 	})
+}
+
+func TestLoadTemplate_GitInsecureURL(t *testing.T) {
+	tests := []struct {
+		name    string
+		source  string
+		wantErr string
+	}{
+		{"http clone url", "git:http://example.com/repo.git#t.tmpl@main", "use https"},
+		{"mixed case http clone url", "git:HTTP://example.com/repo.git#t.tmpl@main", "use https"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, err := NewTemplateLoader().Load(tt.source)
+			require.Error(t, err)
+			assert.Contains(t, err.Error(), tt.wantErr)
+		})
+	}
 }
 
 func TestLoadTemplate_Git(t *testing.T) {

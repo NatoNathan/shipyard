@@ -119,6 +119,7 @@ type ScriptUpgrader struct {
 	binaryPath       string
 	log              *logger.Logger
 	maxDownloadBytes int64
+	verifier         ProvenanceVerifier // nil uses `gh attestation verify`; overridden in tests
 }
 
 const (
@@ -169,6 +170,12 @@ func (u *ScriptUpgrader) Upgrade(ctx context.Context, release *ReleaseInfo) erro
 	// Verify checksum
 	if err := u.verifyChecksum(tarballData, tarballAsset.Name, checksums); err != nil {
 		return fmt.Errorf("checksum verification failed: %w", err)
+	}
+
+	// Verify build provenance (the checksum comes from the same release, so
+	// it alone does not protect against a compromised release)
+	if err := u.verifyProvenance(ctx, release.TagName, tarballAsset.Name, tarballData); err != nil {
+		return fmt.Errorf("provenance verification failed: %w", err)
 	}
 
 	// Extract binary

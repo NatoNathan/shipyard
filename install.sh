@@ -184,6 +184,73 @@ verify_checksum() {
   return 0
 }
 
+# Verify build provenance with the GitHub CLI (if available).
+# Checksums come from the same release as the archive, so a compromised release
+# would pass the checksum check; provenance ties the archive to this repo's
+# release workflow.
+#
+# Releases older than ${FIRST_ATTESTED_VERSION} were published before
+# attestations existed; for those there is nothing to verify.
+FIRST_ATTESTED_VERSION="v0.7.4"
+SIGNER_WORKFLOW="${REPO}/.github/workflows/release.yml"
+
+# Succeeds if $1 (vX.Y.Z[-pre]) is at least $FIRST_ATTESTED_VERSION. A version
+# that cannot be parsed is treated as requiring an attestation.
+version_requires_attestation() {
+  _ver="${1#v}"
+  _core="${_ver%%-*}"
+  case "$_core" in
+    [0-9]*.[0-9]*.[0-9]*) ;;
+    *) return 0 ;;
+  esac
+  _first="${FIRST_ATTESTED_VERSION#v}"
+  if [ "$_core" = "$_first" ]; then
+    # A prerelease of the first attested version sorts before it.
+    [ "$_ver" = "$_core" ]
+    return
+  fi
+  _lowest=$(printf '%s\n%s\n' "$_first" "$_core" | sort -t. -k1,1n -k2,2n -k3,3n | head -n 1)
+  [ "$_lowest" = "$_first" ]
+}
+
+verify_provenance() {
+  local file="$1"
+  local version="$2"
+
+  if [ "${SKIP_PROVENANCE:-0}" = "1" ]; then
+    print_warning "SKIP_PROVENANCE=1 set: build provenance was NOT verified (checksum only)"
+    return 0
+  fi
+
+  if ! version_requires_attestation "$version"; then
+    print_warning "${version} predates build provenance attestations (first attested release: ${FIRST_ATTESTED_VERSION}); provenance was NOT verified"
+    return 0
+  fi
+
+  if ! command_exists gh; then
+    print_warning "The GitHub CLI (gh) is not installed: build provenance was NOT verified (checksum only)"
+    print_warning "Install gh (https://cli.github.com) to verify attestations, or verify manually:"
+    print_warning "  gh attestation verify <archive> --repo ${REPO}"
+    return 0
+  fi
+
+  if ! gh auth status >/dev/null 2>&1; then
+    print_warning "gh is not authenticated: build provenance was NOT verified (checksum only)"
+    print_warning "Run 'gh auth login' (or set GH_TOKEN) to enable attestation verification"
+    return 0
+  fi
+
+  print_info "Verifying build provenance..."
+  if ! gh attestation verify "$file" --repo "$REPO" --signer-workflow "$SIGNER_WORKFLOW" >/dev/null 2>&1; then
+    print_error "Build provenance verification failed!"
+    print_error "Run for details: gh attestation verify ${file} --repo ${REPO} --signer-workflow ${SIGNER_WORKFLOW}"
+    return 1
+  fi
+
+  print_success "Build provenance verified"
+  return 0
+}
+
 # Download and install
 install_shipyard() {
   local version="$1"
@@ -213,6 +280,11 @@ install_shipyard() {
 
   # Verify checksum
   if ! verify_checksum "${TMP_DIR}/${archive_name}" "${TMP_DIR}/checksums.txt"; then
+    exit 1
+  fi
+
+  # Verify build provenance
+  if ! verify_provenance "${TMP_DIR}/${archive_name}" "$version"; then
     exit 1
   fi
 
@@ -271,6 +343,7 @@ OPTIONS:
 ENVIRONMENT VARIABLES:
   VERSION              Version to install (default: latest)
   INSTALL_DIR          Installation directory (default: /usr/local/bin)
+  SKIP_PROVENANCE      Set to 1 to skip build provenance verification (not recommended)
 
 EXAMPLES:
   # Install latest version
@@ -291,6 +364,8 @@ REQUIREMENTS:
   - curl or wget
   - tar
   - sha256sum or shasum
+  - gh (optional): verifies build provenance attestations; without it only the
+    checksum is verified and a warning is printed
 
 SUPPORTED PLATFORMS:
   - macOS (Intel, Apple Silicon)
@@ -360,5 +435,7 @@ main() {
   print_info "Get started with: shipyard --help"
 }
 
-# Run main function
-main "$@"
+# Run main function (skipped when sourced by the test suite)
+if [ -z "${SHIPYARD_INSTALL_SOURCED:-}" ]; then
+  main "$@"
+fi

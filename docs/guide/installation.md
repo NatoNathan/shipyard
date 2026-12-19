@@ -69,7 +69,9 @@ Supported platforms: macOS (amd64, arm64), Linux (amd64, arm64) and Windows (amd
 
 ## Verify a release
 
-Release archives and container images carry [GitHub build provenance attestations](https://docs.github.com/en/actions/security-guides/using-artifact-attestations-to-establish-provenance-for-builds). They prove the file was built by this repository's release workflow from the tagged commit. Releases made before attestations were introduced have none.
+Release archives and container images carry [GitHub build provenance attestations](https://docs.github.com/en/actions/security-guides/using-artifact-attestations-to-establish-provenance-for-builds). They prove the file was built by this repository's release workflow from the tagged commit. Releases before `v0.7.4` have none.
+
+`install.sh` runs this check for you when the `gh` CLI is installed and authenticated: it aborts if verification fails, and prints a warning (installing on the checksum alone) when `gh` is missing or the release predates attestations. Set `SKIP_PROVENANCE=1` to skip the check explicitly. `shipyard upgrade` does the same for script installs.
 
 ```sh
 gh attestation verify "shipyard_${SHIPYARD_VERSION}_linux_amd64.tar.gz" \

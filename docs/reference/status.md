@@ -81,6 +81,8 @@ shipyard status --verbose
 
 Shows additional details like timestamps, metadata, and propagation info.
 
+Consignment text (summaries, IDs, package names) comes from whoever wrote the consignment file, so human-readable output strips terminal escape sequences and other control characters from it (newlines and tabs are kept). `--json` output is not altered; JSON encoding already escapes control characters.
+
 ## Exit Codes
 
 | Code | Meaning |

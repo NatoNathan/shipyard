@@ -72,3 +72,18 @@ func TestRenderVersionDiff(t *testing.T) {
 	// Should have some indicator of direction/change
 	assert.True(t, len(output) > len("1.2.3 2.0.0"), "Should have formatting beyond just versions")
 }
+
+func TestRenderPreview_SanitizesUntrustedText(t *testing.T) {
+	out := RenderPreview([]PackageChange{{
+		Name:       "core\x1b]0;x\x07",
+		OldVersion: semver.MustParse("1.0.0"),
+		NewVersion: semver.MustParse("1.0.1"),
+		ChangeType: "patch\x1b[2K",
+		Changes:    []string{"fix\x1b[2K thing\r"},
+	}})
+	assert.NotContains(t, out, "\x1b]")
+	assert.NotContains(t, out, "\x1b[2K")
+	assert.NotContains(t, out, "\x07")
+	assert.NotContains(t, out, "\r")
+	assert.Contains(t, out, "fix thing")
+}

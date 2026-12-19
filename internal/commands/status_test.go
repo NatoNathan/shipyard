@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -481,4 +482,50 @@ const Version = "2.0.0"
 	// Create empty history file
 	historyPath := filepath.Join(shipyardDir, "history.json")
 	require.NoError(t, os.WriteFile(historyPath, []byte("[]"), 0644))
+}
+
+// Consignment text comes from PR authors: terminal control sequences in it
+// must not reach stdout in human-readable output, but --json keeps the data
+// (JSON encoding escapes the control bytes).
+func TestStatusCommand_SanitizesTerminalControlSequences(t *testing.T) {
+	tests := []struct {
+		name    string
+		summary string
+	}{
+		{"OSC title with BEL", "Fix\x1b]0;pwned\x07 bug"},
+		{"CSI erase line", "Fix\x1b[2K bug"},
+		{"carriage return overwrite", "Fix\rbug"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			tempDir := t.TempDir()
+			setupInitializedRepo(t, tempDir)
+			defer changeToDir(t, tempDir)()
+			consignmentsDir := filepath.Join(tempDir, ".shipyard", "consignments")
+			createStatusTestConsignment(t, consignmentsDir, "c1", []string{"core"}, types.ChangeTypePatch, tt.summary)
+
+			cmd := NewStatusCommand()
+			cmd.SetArgs([]string{"--verbose"})
+			output := captureOutput(func() {
+				require.NoError(t, cmd.Execute())
+			})
+			assert.NotContains(t, output, "\x1b]")
+			assert.NotContains(t, output, "\x1b[2K")
+			assert.NotContains(t, output, "\a")
+			assert.NotContains(t, output, "\r")
+			assert.Contains(t, output, "Fix")
+
+			jsonCmd := NewStatusCommand()
+			jsonCmd.SetArgs([]string{"--output", "json", "--verbose"})
+			jsonOutput := captureOutput(func() {
+				require.NoError(t, jsonCmd.Execute())
+			})
+			var parsed map[string]any
+			require.NoError(t, json.Unmarshal([]byte(jsonOutput), &parsed))
+			assert.NotContains(t, jsonOutput, "\x1b", "JSON output must stay escaped")
+			if strings.Contains(tt.summary, "\x1b") {
+				assert.Contains(t, jsonOutput, `\u001b`, "JSON keeps the original data, escaped")
+			}
+		})
+	}
 }

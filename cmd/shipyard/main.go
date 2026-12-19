@@ -46,6 +46,9 @@ ship's logs of your journey.`,
 	rootCmd.SetVersionTemplate(fmt.Sprintf("shipyard version %s (commit: %s, built: %s)\n", version, commit, date))
 	rootCmd.SetHelpFunc(ui.HelpFunc)
 	rootCmd.SilenceUsage = true
+	// Errors can embed consignment content (e.g. parse failures), so print them
+	// ourselves with terminal control sequences removed.
+	rootCmd.SilenceErrors = true
 
 	// Global flags
 	rootCmd.PersistentFlags().BoolP("json", "j", false, "output in JSON format")
@@ -77,6 +80,7 @@ ship's logs of your journey.`,
 	rootCmd.AddCommand(configCmd)
 
 	if err := rootCmd.Execute(); err != nil {
+		fmt.Fprintln(os.Stderr, "Error:", ui.SanitizeText(err.Error()))
 		var exitErr *shipyarderrors.ExitCodeError
 		if errors.As(err, &exitErr) {
 			os.Exit(exitErr.Code)

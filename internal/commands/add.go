@@ -133,7 +133,7 @@ func runAdd(projectPath string, options AddOptions) error {
 		fmt.Println()
 		fmt.Println(ui.KeyValue("Packages", strings.Join(options.Packages, ", ")))
 		fmt.Println(ui.KeyValue("Type", options.Type))
-		fmt.Println(ui.KeyValue("Summary", truncateSummary(options.Summary, 60)))
+		fmt.Println(ui.KeyValue("Summary", ui.SanitizeText(truncateSummary(options.Summary, 60))))
 		fmt.Println()
 	}
 
