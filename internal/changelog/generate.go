@@ -77,6 +77,12 @@ func (g *ChangelogGenerator) SetBaseDir(dir string) {
 	g.loader.SetBaseDir(dir)
 }
 
+// SetRemoteTemplates registers template sources that came from remote configs
+// (fetched through the cache with their config's auth).
+func (g *ChangelogGenerator) SetRemoteTemplates(r *template.RemoteTemplates) {
+	g.loader.SetRemoteTemplates(r)
+}
+
 // SetPreserveExisting sets whether to preserve existing changelog content
 func (g *ChangelogGenerator) SetPreserveExisting(preserve bool) {
 	g.preserveExisting = preserve

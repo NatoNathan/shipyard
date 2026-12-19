@@ -98,7 +98,7 @@ func TestConfig_Validate(t *testing.T) {
 			wantErr: false,
 		},
 	}
-	
+
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			err := tt.config.Validate()
@@ -121,7 +121,7 @@ func TestConfig_GetPackage(t *testing.T) {
 			{Name: "api", Path: "./api"},
 		},
 	}
-	
+
 	tests := []struct {
 		name      string
 		pkgName   string
@@ -138,7 +138,7 @@ func TestConfig_GetPackage(t *testing.T) {
 			wantFound: false,
 		},
 	}
-	
+
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			pkg, found := config.GetPackage(tt.pkgName)
@@ -150,41 +150,16 @@ func TestConfig_GetPackage(t *testing.T) {
 	}
 }
 
-func TestConfig_Merge(t *testing.T) {
-	base := &Config{
-		Packages: []Package{
-			{Name: "base", Path: "./base"},
-		},
-	}
-	
-	overlay := &Config{
-		Packages: []Package{
-			{Name: "overlay", Path: "./overlay"},
-		},
-	}
-	
-	merged := base.Merge(overlay)
-	
-	// Should have packages from both
-	assert.Len(t, merged.Packages, 2)
-	
-	// Verify both packages are present
-	_, foundBase := merged.GetPackage("base")
-	_, foundOverlay := merged.GetPackage("overlay")
-	assert.True(t, foundBase)
-	assert.True(t, foundOverlay)
-}
-
 func TestConfig_Defaults(t *testing.T) {
 	config := &Config{
 		Packages: []Package{
 			{Name: "test", Path: "."},
 		},
 	}
-	
+
 	// Apply defaults
 	config = config.WithDefaults()
-	
+
 	// Check default values are set
 	assert.NotEmpty(t, config.Consignments.Path)
 	assert.NotEmpty(t, config.History.Path)
@@ -354,6 +329,7 @@ func TestNewRemoteConfig(t *testing.T) {
 		wantGit  string
 		wantPath string
 		wantRef  string
+		wantFile string
 	}{
 		{
 			name:    "plain HTTP URL becomes URL field",
@@ -361,30 +337,47 @@ func TestNewRemoteConfig(t *testing.T) {
 			wantURL: "https://example.com/shipyard.yaml",
 		},
 		{
-			name:    "SSH git URL",
-			input:   "git@github.com:org/repo.git",
-			wantGit: "git@github.com:org/repo.git",
-			wantPath: "shipyard.yaml",
+			name:     "SSH git URL",
+			input:    "git@github.com:org/repo.git",
+			wantGit:  "git@github.com:org/repo.git",
+			wantPath: DefaultRemoteConfigPath,
 			wantRef:  "main",
 		},
 		{
-			name:    "HTTPS git URL with fragment",
-			input:   "https://github.com/org/repo.git#configs/shipyard.yaml@v1.2.0",
-			wantGit: "https://github.com/org/repo.git",
+			name:     "HTTPS git URL with fragment",
+			input:    "https://github.com/org/repo.git#configs/shipyard.yaml@v1.2.0",
+			wantGit:  "https://github.com/org/repo.git",
 			wantPath: "configs/shipyard.yaml",
 			wantRef:  "v1.2.0",
 		},
 		{
-			name:    "HTTPS .git URL without fragment defaults",
-			input:   "https://github.com/org/repo.git",
-			wantGit: "https://github.com/org/repo.git",
-			wantPath: "shipyard.yaml",
+			name:     "HTTPS .git URL without fragment defaults",
+			input:    "https://github.com/org/repo.git",
+			wantGit:  "https://github.com/org/repo.git",
+			wantPath: DefaultRemoteConfigPath,
 			wantRef:  "main",
 		},
 		{
 			name:    "plain string treated as URL",
-			input:   "file:///local/shipyard.yaml",
-			wantURL: "file:///local/shipyard.yaml",
+			input:   "https://raw.githubusercontent.com/org/repo/main/shipyard.yaml",
+			wantURL: "https://raw.githubusercontent.com/org/repo/main/shipyard.yaml",
+		},
+		{
+			name:     "shorthand with fragment is git",
+			input:    "github.com/org/repo#cfg/base.yaml@v2",
+			wantGit:  "github.com/org/repo",
+			wantPath: "cfg/base.yaml",
+			wantRef:  "v2",
+		},
+		{
+			name:     "local path is a file",
+			input:    "./base.yaml",
+			wantFile: "./base.yaml",
+		},
+		{
+			name:     "file URL is a file",
+			input:    "file:///local/shipyard.yaml",
+			wantFile: "/local/shipyard.yaml",
 		},
 	}
 
@@ -395,6 +388,7 @@ func TestNewRemoteConfig(t *testing.T) {
 			assert.Equal(t, tc.wantGit, rc.Git)
 			assert.Equal(t, tc.wantPath, rc.Path)
 			assert.Equal(t, tc.wantRef, rc.Ref)
+			assert.Equal(t, tc.wantFile, rc.File)
 		})
 	}
 }

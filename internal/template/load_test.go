@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/NatoNathan/shipyard/internal/remote"
 	gogit "github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/plumbing/object"
@@ -578,4 +579,46 @@ func TestLoadTemplate_GitTagAndCommit(t *testing.T) {
 			assert.Equal(t, tt.want, got)
 		})
 	}
+}
+
+func TestTemplateLoader_RemoteTemplatesUseCacheAndAuth(t *testing.T) {
+	var hits int
+	var gotAuth string
+	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits++
+		gotAuth = r.Header.Get("Authorization")
+		_, _ = w.Write([]byte("remote template"))
+	}))
+	defer srv.Close()
+
+	f := remote.NewFetcher(remote.Options{
+		Transport: srv.Client().Transport,
+		CacheDir:  t.TempDir(),
+		LookupEnv: func(k string) (string, bool) { return "tok-123", k == "TOK" },
+	})
+	withAuth, err := remote.NewURLSource(srv.URL + "/with-auth.tmpl")
+	require.NoError(t, err)
+	withAuth.TokenEnv = "TOK"
+
+	load := func(source string) string {
+		l := NewTemplateLoader()
+		l.SetRemoteTemplates(&RemoteTemplates{Fetcher: f, Sources: map[string]remote.Source{withAuth.URL: withAuth}})
+		content, err := l.Load(source, TemplateTypeChangelog)
+		require.NoError(t, err)
+		return content
+	}
+
+	assert.Equal(t, "remote template", load(withAuth.URL))
+	assert.Contains(t, gotAuth, "tok-123", "the config's auth is sent")
+	assert.Equal(t, "remote template", load(withAuth.URL))
+	assert.Equal(t, 1, hits, "second load comes from the cache")
+
+	t.Run("unregistered sources keep the uncached behaviour", func(t *testing.T) {
+		l := NewTemplateLoader()
+		l.transport = srv.Client().Transport
+		l.SetRemoteTemplates(&RemoteTemplates{Fetcher: f, Sources: map[string]remote.Source{}})
+		_, err := l.Load(srv.URL+"/other.tmpl", TemplateTypeChangelog)
+		require.NoError(t, err)
+		assert.Empty(t, gotAuth)
+	})
 }
