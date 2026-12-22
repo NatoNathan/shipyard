@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.10.1] - 2026-12-22
+**Package**: shipyard
+
+### Bug Fixes
+- Bump Go dependencies: go-git 5.19.5, mapstructure 2.5.0, goldmark 1.8.8
+
 ## [0.10.0] - 2026-12-19
 **Package**: shipyard
 

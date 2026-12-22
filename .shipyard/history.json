@@ -360,5 +360,18 @@
         "changeType": "minor"
       }
     ]
+  },
+  {
+    "version": "0.10.1",
+    "package": "shipyard",
+    "tag": "v0.10.1",
+    "timestamp": "2026-12-22T18:31:19.058959989Z",
+    "consignments": [
+      {
+        "id": "20261222-182548-i54qtq",
+        "summary": "Bump Go dependencies: go-git 5.19.5, mapstructure 2.5.0, goldmark 1.8.8",
+        "changeType": "patch"
+      }
+    ]
   }
 ]
