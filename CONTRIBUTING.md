@@ -749,7 +749,7 @@ File System / Git Operations
 - **Bug reports**: [Open an issue](https://github.com/natonathan/shipyard/issues)
 - **Feature requests**: [Open an issue](https://github.com/natonathan/shipyard/issues)
 - **Questions**: [Open a discussion](https://github.com/natonathan/shipyard/discussions)
-- **Security issues**: Email security@shipyard.tamez.dev
+- **Security issues**: Do not open a public issue. Report privately as described in [SECURITY.md](SECURITY.md)
 
 ---
 
