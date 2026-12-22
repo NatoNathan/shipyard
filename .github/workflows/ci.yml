@@ -20,7 +20,7 @@ jobs:
       - name: Set up Dagger
         uses: dagger/dagger-for-github@27b130bf0f79a7f6fbbbe0fbca6760dc9bb40a77 # v8.4.1
         with:
-          version: "0.21.7"
+          version: "0.21.12"
 
       - name: Run tests
         run: dagger call test --source . --show-output
@@ -35,7 +35,7 @@ jobs:
       - name: Set up Dagger
         uses: dagger/dagger-for-github@27b130bf0f79a7f6fbbbe0fbca6760dc9bb40a77 # v8.4.1
         with:
-          version: "0.21.7"
+          version: "0.21.12"
 
       - name: Run linter
         run: dagger call lint --source .
@@ -50,7 +50,7 @@ jobs:
       - name: Set up Dagger
         uses: dagger/dagger-for-github@27b130bf0f79a7f6fbbbe0fbca6760dc9bb40a77 # v8.4.1
         with:
-          version: "0.21.7"
+          version: "0.21.12"
 
       - name: Build
         run: dagger call build-only --source . --version "dev"
@@ -70,7 +70,7 @@ jobs:
       - name: Set up Dagger
         uses: dagger/dagger-for-github@27b130bf0f79a7f6fbbbe0fbca6760dc9bb40a77 # v8.4.1
         with:
-          version: "0.21.7"
+          version: "0.21.12"
 
       - name: Run tests with coverage
         run: dagger call coverage --source . export --path ./coverage.out

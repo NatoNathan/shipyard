@@ -28,3 +28,41 @@ updates:
     labels:
       - "dependencies"
       - "github-actions"
+
+  # The Dagger CI module. Its go.mod is partly owned by the Dagger engine, which
+  # pins the OpenTelemetry packages to match its own SDK, so those only move
+  # when the engine version does (dagger.json plus the workflow "version:" pins).
+  - package-ecosystem: "gomod"
+    directory: "/dagger"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    groups:
+      dagger-module:
+        patterns:
+          - "*"
+    ignore:
+      - dependency-name: "go.opentelemetry.io/*"
+      - dependency-name: "github.com/dagger/*"
+    commit-message:
+      prefix: "ci"
+    labels:
+      - "dependencies"
+      - "go"
+
+  # The VitePress docs site (docs/bun.lock).
+  - package-ecosystem: "bun"
+    directory: "/docs"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    groups:
+      docs-site:
+        patterns:
+          - "*"
+    commit-message:
+      prefix: "docs"
+    labels:
+      - "dependencies"
